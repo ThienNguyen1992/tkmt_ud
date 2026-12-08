@@ -1,0 +1,19 @@
+Tên đề tài: Dự đoán khả năng nghỉ việc của nhân viên dựa trên đặc điểm công việc 
+và mức độ hài lòng bằng các mô hình học máy
+
+Câu hỏi dự đoán: Dựa trên các thông tin về công việc, mức lương, mức độ hài lòng, 
+cơ hội phát triển và điều kiện làm việc tại thời điểm hiện tại, có thể dự đoán một 
+nhân viên có khả năng nghỉ việc (Attrition) trong thời gian tới hay không? Đây là 
+bài toán phân lớp nhị phân (Có/Không), kết quả phục vụ bộ phận Nhân sự (HR) để 
+chủ động xây dựng chính sách giữ chân nhân tài trước khi nhân viên quyết định nghỉ việc.
+
+Nguồn dữ liệu: https://www.kaggle.com/datasets/stealthtechnologies/employee-attrition-dataset
+
+Mô tả ngắn gọn: Đề tài sử dụng bộ dữ liệu Employee Attrition Classification Dataset 
+gồm 74.498 bản ghi nhân viên mô phỏng (synthetic), với các đặc trưng như thu nhập 
+hàng tháng, hình thức làm việc từ xa, cơ hội lãnh đạo, cơ hội đổi mới, uy tín công ty 
+và mức độ ghi nhận nhân viên. Đề tài xây dựng, so sánh và đánh giá các mô hình học 
+máy nhằm dự đoán khả năng nghỉ việc, đồng thời xác định những yếu tố có ảnh hưởng 
+lớn nhất đến quyết định rời bỏ công ty của nhân viên, qua đó hỗ trợ bộ phận Nhân sự 
+đưa ra chính sách giữ chân nhân tài phù hợp. Đây là dữ liệu mô phỏng (synthetic), 
+không phản ánh thông tin cá nhân thật của bất kỳ nhân viên nào.

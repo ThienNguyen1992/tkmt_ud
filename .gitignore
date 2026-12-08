@@ -1,0 +1,13 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Dataset & archives
+archive/
+archive.zip
+
+# Planning, notes & generated outputs (kept local)
+PLAN.md
+nhat_ky_ai.md
+docs/
+outputs/
