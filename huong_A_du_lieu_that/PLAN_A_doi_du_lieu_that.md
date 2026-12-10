@@ -1,0 +1,98 @@
+# Plan A — Đổi sang bộ dữ liệu thật
+
+> **Ý kiến của thầy:** "Dữ liệu mô phỏng nên các kết luận về yếu tố ảnh hưởng không phản ánh thực tế. Em đổi sang bộ dữ liệu thật, hoặc giữ bộ này nhưng bỏ phần kết luận cho HR và nói rõ giới hạn."
+>
+> Plan này đi theo hướng thứ nhất: **đổi dữ liệu**. Hướng thứ hai nằm ở [../huong_B_du_lieu_mo_phong/PLAN_B_giu_du_lieu_mo_phong.md](../huong_B_du_lieu_mo_phong/PLAN_B_giu_du_lieu_mo_phong.md).
+
+**Vì sao đổi lúc này còn rẻ:** mới xong Giai đoạn 1, nên chỉ phải làm lại `src/common.py`, `src/s1_data_audit.py` và `docs/giai_doan_1.md`. Khung Giai đoạn 2–6 trong [../huong_B_du_lieu_mo_phong/PLAN.md](../huong_B_du_lieu_mo_phong/PLAN.md) vẫn dùng được, chỉ cần chỉnh theo mục A3 bên dưới.
+
+---
+
+## ✅ Tiến độ (10/12/2026)
+
+- [x] **A0:** chọn ứng viên 1 (Saudi Employee Attrition Dataset). Đã xác minh trên Mendeley: giấy phép **CC BY 4.0**, 1.191 phiếu × 35 cột, 43,2% `Yes`. Dữ liệu là **Excel** (không phải CSV) kèm bảng câu hỏi và bảng mã hóa. Đã tải vào `data/raw/`, SHA-256 khớp.
+- [x] **A2:** viết lại Giai đoạn 1: `de_tai.txt`, `src/common.py`, `src/s0_convert_raw.py`, `src/s1_data_audit.py`, `docs/giai_doan_1.md`, `nhat_ky_ai.md`. Đã tách tập test 239 dòng (`data/split_test_ids.csv`).
+- [ ] **A1:** reply thầy đăng ký lại (bản nháp ở cuối file này).
+
+### ⚠️ Phát hiện khi đọc bảng câu hỏi gốc (khác với giả định ban đầu)
+1. **Nhãn không phải "sẽ nghỉ việc".** Câu Q1 là *"Bạn đã từng rời một tổ chức trước công việc hiện tại chưa?"*, còn Q2–Q34 hỏi về *tổ chức gần nhất bạn đã rời*. Đây là khảo sát **hồi tưởng**. Câu hỏi dự đoán đã được sửa cho đúng (xem `de_tai.txt`).
+2. **`Health_Issues` (Q31) là lý do nghỉ việc**, nên đã loại vì rò rỉ.
+3. **`ID` tương quan với nhãn** trên train (ρ = −0,074, p = 0,022), thêm lý do để loại.
+4. **`Years_experience_lastorganization`** gắn một phần với định nghĩa nhãn (≥ 16 năm thì 100% `No`); Phần 3 phải chạy mô hình có và không có cột này.
+5. **Dữ liệu rất bẩn về khoảng trắng** (24.980 ô), rất hợp cho Phần 2.
+
+Nếu thầy thấy nhãn hồi tưởng không ổn, chuyển sang ứng viên 2 (Babushkin, nhãn là nghỉ việc thật nhưng giấy phép chưa rõ).
+
+### Bản nháp reply thầy
+> Dạ thưa thầy, theo góp ý của thầy em xin đổi sang dữ liệu thật:
+> * **Đề tài:** Dự đoán khả năng nghỉ việc của người lao động khu vực tư nhân Ả Rập Xê Út từ dữ liệu khảo sát về đặc điểm công việc và mức độ hài lòng bằng các mô hình học máy.
+> * **Câu hỏi dự đoán:** từ thông tin cá nhân và đánh giá về điều kiện làm việc ở tổ chức gần nhất, dự đoán người lao động đã từng nghỉ việc ở tổ chức trước hay chưa (phân lớp nhị phân).
+> * **Dữ liệu:** Saudi Employee Attrition Dataset, khảo sát thật 1.191 người lao động, 35 cột, Mendeley Data, DOI 10.17632/6z2hty8php.1, giấy phép CC BY 4.0 (https://data.mendeley.com/datasets/6z2hty8php/1). Không chứa thông tin cá nhân định danh.
+>
+> Em xin thầy duyệt ạ.
+
+---
+
+## A0. Chọn bộ dữ liệu thay thế
+
+### Tiêu chí bắt buộc (theo đề bài)
+- [ ] Dữ liệu **thật** (khảo sát hoặc hồ sơ thật), có **nguồn gốc ban đầu** rõ ràng (bài báo, tổ chức thu thập), không chỉ là bản re-upload trên Kaggle.
+- [ ] Có giấy phép cho phép dùng (CC BY, CC0, ...).
+- [ ] Từ 300 dòng và 5 cột trở lên, có cột nhãn nghỉ việc.
+- [ ] Không chứa thông tin cá nhân định danh.
+- [ ] Không phải bộ đã dùng trong môn học, và chưa có quá 2 sinh viên đăng ký.
+- [ ] **Biết nhãn đo cái gì:** nghỉ việc thật (*actual attrition*) hay chỉ là *ý định* nghỉ việc (*turnover intention*). Nếu là ý định thì phải sửa câu hỏi dự đoán cho đúng.
+
+### Ứng viên (đã tìm sơ bộ, **còn phải mở trang gốc kiểm tra lại**)
+
+| # | Bộ dữ liệu | Nguồn gốc | Quy mô (theo nguồn thứ cấp) | Nhãn | Ghi chú |
+|---|---|---|---|---|---|
+| 1 | **Saudi Employee Attrition Dataset** | Mendeley Data, DOI `10.17632/6z2hty8php.1` (2025), khảo sát trực tuyến nhân viên các công ty Ả Rập Xê Út; có bài báo đi kèm (Alqahtani và cộng sự, IJACSA 2025, ĐH King Abdulaziz) | Khoảng 1.200 người trả lời, 34 câu hỏi; sau khi bỏ phiếu thiếu còn khoảng 1.191 dòng, tỷ lệ nghỉ khoảng 43% | Attrition nhị phân | **Ứng viên ưu tiên**: gần với câu hỏi hiện tại nhất (hài lòng, điều kiện làm việc). Giấy phép được một nguồn thứ cấp ghi là CC BY 4.0, chưa xác minh. Một nghiên cứu khác báo AUC chỉ khoảng 0,60, tức khó dự đoán. Điều này **không xấu**: đề bài ưu tiên đánh giá trung thực. |
+| 2 | **Employee Turnover (Babushkin)** | Dữ liệu thật của Edward Babushkin (Nga), các bản trên Kaggle là re-upload | 1.129 dòng × 16 cột | `event` (đã nghỉ hay chưa) và `stag` (thời gian làm việc) | Nhãn là nghỉ việc thật. Có thêm điểm tính cách (Big Five), ngành, nghề, giới tính của sếp, ... Vướng ở chỗ **nguồn gốc và giấy phép không rõ** trên Kaggle. Đây là dữ liệu sống còn: cần giải thích vì sao bỏ qua yếu tố thời gian `stag` hoặc đưa nó vào làm đặc trưng. |
+| 3 | **Employee Turnover Intention (TOI) dataset** | Mendeley Data, DOI `10.17632/m7fprjt84z.2` (2026), giảng viên/nhân viên một trường tư ở Indonesia | Chưa rõ số dòng | **Ý định** nghỉ việc (0/1) | Nếu chọn bộ này phải đổi câu hỏi thành "dự đoán ý định nghỉ việc". Có giấy miễn trừ đạo đức nghiên cứu. |
+
+**Tránh:** *IBM HR Analytics Employee Attrition* (1.470 dòng). Chính IBM mô tả đây là dữ liệu hư cấu, nên sẽ gặp lại đúng ý kiến của thầy.
+
+### Việc cần làm
+- [ ] Mở trang Mendeley của ứng viên 1, đọc mô tả, giấy phép, bộ câu hỏi; tải 3 file CSV (raw / tree / non-tree), **chỉ dùng file raw**.
+- [ ] Kiểm tra nhanh: số dòng, số cột, tỷ lệ nhãn, ô thiếu, cột nào là nhãn và nhãn đo cái gì.
+- [ ] Nếu ứng viên 1 không đạt thì chuyển sang ứng viên 2, rồi 3.
+
+---
+
+## A1. Đăng ký lại với thầy (làm ngay, trước khi code)
+- [ ] Reply topic đăng ký: tên đề tài mới, câu hỏi dự đoán, link nguồn gốc (DOI Mendeley + bài báo), giấy phép, số dòng/cột, nêu rõ đây là **dữ liệu khảo sát thật**.
+- [ ] Chờ thầy duyệt rồi mới làm A2.
+
+Bản nháp tên đề tài (cho ứng viên 1):
+> *Dự đoán khả năng nghỉ việc của nhân viên khu vực tư nhân Ả Rập Xê Út từ dữ liệu khảo sát về đặc điểm công việc và mức độ hài lòng bằng các mô hình học máy.*
+
+---
+
+## A2. Làm lại Giai đoạn 1 với dữ liệu mới
+- [ ] Đặt dữ liệu vào thư mục mới (ví dụ `data/`), giữ `archive/` cũ ngoài đồ án hoặc xóa.
+- [ ] Cập nhật `de_tai.txt`.
+- [ ] Viết lại `src/common.py`: đường dẫn, `ID_COL` (nếu có), `TARGET_COL`, `TARGET_MAPPING`, các nhóm cột (số / nhị phân / danh nghĩa / thứ bậc, thang Likert 1–5), `COLUMN_SPECS` cho mọi cột.
+- [ ] Sửa `src/s1_data_audit.py`: bỏ phần so sánh train/test có sẵn (dữ liệu mới thường không chia sẵn), giữ phần kiểm kê cột và rà soát rò rỉ.
+- [ ] Viết lại `docs/giai_doan_1.md`, nêu rõ: ai trả lời khảo sát, thời điểm, cách lấy mẫu, dữ liệu tự khai báo.
+- [ ] **Rà soát rò rỉ kỹ hơn**: với dữ liệu khảo sát, có câu hỏi nào được hỏi *sau* khi đã nghỉ việc không (ví dụ "lý do rời công ty")? Nếu có thì phải loại.
+- [ ] Cập nhật dòng Phần 1 trong `nhat_ky_ai.md`, ghi lại việc đổi dữ liệu theo góp ý của thầy.
+
+---
+
+## A3. Thay đổi trong Giai đoạn 2–6 so với PLAN.md hiện tại
+
+| Giai đoạn | Thay đổi |
+|---|---|
+| 2 — Làm sạch & EDA | Dữ liệu khảo sát thật thường có **ô thiếu, câu trả lời lạ, dòng trùng** nên Phần 2 (1,5 điểm) có nhiều thứ để xử lý và kiểm chứng trước–sau hơn. Bỏ các kiểm tra riêng của dữ liệu synthetic (`Company Tenure > Age`, ...). Biểu đồ chọn lại theo cột mới. |
+| 3 — Mô hình | **Tự tách tập test trước tiên** (`train_test_split(test_size=0.2, stratify=y, random_state=42)`), lưu lại chỉ số dòng test và không đụng tới đến cuối. Với khoảng 1.000 dòng, dùng `RepeatedStratifiedKFold(5 fold × 3 lần)` để CV ổn định hơn. Pipeline phải có `SimpleImputer` thật sự cần thiết. Chọn mô hình nhỏ gọn hơn (Logistic Regression, Random Forest, Gradient Boosting), tuning nhanh. |
+| 4 — Kiểm chứng | Bootstrap CI sẽ **rộng hơn nhiều** vì test chỉ khoảng 240 dòng, nên nhận xét điều này trung thực. Permutation importance lúc này **được phép đối chiếu với hiểu biết HR thật** và với bài báo gốc. Thêm so sánh kết quả của mình với kết quả trong bài báo. |
+| 5 — AI đương đại | Giữ hướng 5A. Dữ liệu nhỏ, có ô thiếu nên dễ bắt lỗi AI hơn (điền thiếu trước khi tách tập, đánh giá trên tập huấn luyện, ...). |
+| 6 — Kết luận | **Được giữ kết luận cho HR**, nhưng phải nói rõ giới hạn: chỉ đại diện cho người trả lời khảo sát trực tuyến ở một quốc gia, một thời điểm; dữ liệu tự khai báo; là dữ liệu quan sát nên **không kết luận nhân quả**; khó áp dụng nguyên xi cho doanh nghiệp Việt Nam. |
+
+---
+
+## Rủi ro
+- Thầy duyệt chậm thì mất thời gian. Có thể làm song song A0 với Plan B, chưa xóa gì của bộ cũ cho tới khi được duyệt.
+- Dữ liệu khó dự đoán (AUC thấp): chấp nhận được, miễn là so với mô hình ngây thơ và giải thích trung thực.
+- Dữ liệu ít dòng thì kết quả dao động: dùng Repeated CV và bootstrap để nói rõ mức chắc chắn.

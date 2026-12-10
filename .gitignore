@@ -7,9 +7,5 @@ archive/
 archive.zip
 data/
 
-# Planning, notes & generated outputs (kept local)
-PLAN.md
-PLAN_*.md
-nhat_ky_ai.md
-docs/
+# Generated outputs (kept local, regenerate by running src scripts)
 outputs/
