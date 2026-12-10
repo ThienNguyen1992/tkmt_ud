@@ -12,6 +12,9 @@
 
 - [x] **A0:** chọn ứng viên 1 (Saudi Employee Attrition Dataset). Đã xác minh trên Mendeley: giấy phép **CC BY 4.0**, 1.191 phiếu × 35 cột, 43,2% `Yes`. Dữ liệu là **Excel** (không phải CSV) kèm bảng câu hỏi và bảng mã hóa. Đã tải vào `data/raw/`, SHA-256 khớp.
 - [x] **A2:** viết lại Giai đoạn 1: `de_tai.txt`, `src/common.py`, `src/s0_convert_raw.py`, `src/s1_data_audit.py`, `docs/giai_doan_1.md`, `nhat_ky_ai.md`. Đã tách tập test 239 dòng (`data/split_test_ids.csv`).
+- [x] **Giai đoạn 2** (làm sạch và EDA, chỉ train): `src/s2_clean_eda.py`, `docs/giai_doan_2.md`, 5 biểu đồ ở `outputs/figures/p2_*.png`. Điểm chính: nhãn khá cân bằng (43,3% Yes, mốc ngây thơ 56,7%); `Job_Opportunities` liên hệ mạnh nhất; lương tháng không liên quan; 24/32 đặc trưng có liên hệ có ý nghĩa.
+- [x] **Giai đoạn 3** (mô hình): `src/s3_modeling.py`, `docs/giai_doan_3.md`, `outputs/figures/p3_*.png`. Bỏ Q7 khỏi mô hình chính vì rò rỉ (196/196 dòng có Q6>Q7 đều là Yes). CV lặp 5×3: Rừng ngẫu nhiên F1 0,737, Boosting 0,731, Logistic 0,703, ngây thơ 0. Tinh chỉnh không cải thiện (nested CV). Chọn Rừng ngẫu nhiên mặc định; test (chấm một lần): F1 0,656, AUC 0,819, accuracy 72,4% (mốc 56,9%). F1 test thấp hơn CV 0,08, chưa rõ nguyên nhân.
+- [x] **Giai đoạn 4** (kiểm chứng): `src/s4_verify.py`, `docs/giai_doan_4.md`, `outputs/figures/p4_*.png`. Bootstrap test: F1 0,656 (CI 0,575–0,728), AUC 0,819 (0,763–0,870). Importance: `Job_Opportunities` (0,077) và `Years_Experience` (0,043) chi phối, khớp EDA (ρ=0,61). Lỗi: 66/239 sai, recall chỉ 0,22 ở nhóm trả lời Job_Opportunities=No. Rò rỉ: không có dấu hiệu rõ; `Years_Experience` là điểm nghi vấn còn lại (bỏ nó F1 0,708). Test thấp hơn CV được giải thích bằng lần chia hơi kém may (40 lần chia lại: F1 0,72±0,03; train/test cùng phân phối), nêu rõ là kết luận có giới hạn.
 - [ ] **A1:** reply thầy đăng ký lại (bản nháp ở cuối file này).
 
 ### ⚠️ Phát hiện khi đọc bảng câu hỏi gốc (khác với giả định ban đầu)
