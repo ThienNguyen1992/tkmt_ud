@@ -1,0 +1,21 @@
+Tên đề tài: Dự đoán khả năng nghỉ việc của người lao động khu vực tư nhân Ả Rập Xê Út
+từ dữ liệu khảo sát về đặc điểm công việc và mức độ hài lòng bằng các mô hình học máy
+
+Câu hỏi dự đoán: Từ thông tin cá nhân và đánh giá tự khai báo về điều kiện làm việc
+ở tổ chức gần nhất (lương, phụ cấp, thăng chức, đào tạo, mức hỗ trợ, mức hài lòng,
+căng thẳng, cơ hội việc làm khác, ...), có dự đoán được một người lao động đã từng
+nghỉ việc ở tổ chức trước (Attrition = Yes) hay chưa? Đây là bài toán phân lớp nhị phân.
+Kết quả giúp bộ phận Nhân sự biết những đặc điểm công việc nào đi cùng với việc nghỉ
+việc (mối liên hệ, không phải nhân quả).
+
+Nguồn dữ liệu (dữ liệu khảo sát thật): Saudi Employee Attrition Dataset, Mendeley Data,
+DOI 10.17632/6z2hty8php.1 (https://data.mendeley.com/datasets/6z2hty8php/1),
+tác giả Alqahtani, Almagrabi, Alharbi (King Abdulaziz University), giấy phép CC BY 4.0.
+Bài báo gốc: "Predicting Employee Attrition in the Saudi Private Sector", IJACSA 16(10), 2025.
+
+Mô tả ngắn gọn: Khảo sát trực tuyến song ngữ Ả Rập–Anh gửi tới 1.200 nhân viên các
+công ty tư nhân Ả Rập Xê Út; tệp gốc có 1.191 phiếu × 35 cột (1 mã phiếu, 1 nhãn,
+33 đặc trưng, hầu hết là định tính có thứ bậc). Không chứa thông tin cá nhân định danh.
+Nhãn khá cân bằng (43,2% Yes). Đề tài tách tập kiểm tra 20% ngay từ đầu, so sánh mô
+hình ngây thơ với các mô hình học máy bằng kiểm tra chéo và đánh giá trung thực trên
+tập kiểm tra.

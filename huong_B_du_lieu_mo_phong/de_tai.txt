@@ -1,0 +1,21 @@
+Tên đề tài: Xây dựng và đánh giá mô hình học máy phân lớp khả năng nghỉ việc
+trên bộ dữ liệu nhân sự mô phỏng (Employee Attrition Classification Dataset)
+
+Câu hỏi dự đoán: Từ 22 đặc trưng về công việc, thu nhập, mức độ hài lòng và điều kiện
+làm việc của một bản ghi nhân viên mô phỏng, mô hình học máy dự đoán nhãn Attrition
+(Stayed/Left) tốt đến đâu so với mô hình ngây thơ? Đây là bài toán phân lớp nhị phân.
+
+Người dùng kết quả: người học/nhóm phân tích muốn thử nghiệm và kiểm chứng một quy trình
+học máy (pipeline, kiểm tra chéo, bootstrap, chống rò rỉ dữ liệu) trước khi áp dụng
+cho dữ liệu nhân sự thật. Kết quả KHÔNG dùng để ra quyết định nhân sự và KHÔNG dùng
+để kết luận yếu tố nào khiến nhân viên thật nghỉ việc.
+
+Nguồn dữ liệu: https://www.kaggle.com/datasets/stealthtechnologies/employee-attrition-dataset
+
+Mô tả ngắn gọn: Đề tài sử dụng bộ dữ liệu Employee Attrition Classification Dataset
+gồm 74.498 bản ghi nhân viên mô phỏng (synthetic), 22 đặc trưng và 1 nhãn, chia sẵn
+80% train / 20% test. Đề tài xây dựng, so sánh và đánh giá trung thực các mô hình học
+máy trên dữ liệu này. Mọi phát hiện về "đặc trưng quan trọng" chỉ mô tả quy luật mà
+bộ sinh dữ liệu đã cài vào, không phản ánh thực tế. Đồ án chỉ ra bằng số liệu các dấu
+hiệu cho thấy dữ liệu là mô phỏng (ví dụ 32% bản ghi bắt đầu làm việc trước 16 tuổi,
+lương không tăng theo cấp bậc) và nêu rõ giới hạn khi diễn giải.
