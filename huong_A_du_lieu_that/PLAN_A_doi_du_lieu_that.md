@@ -33,6 +33,31 @@ Nếu thầy thấy nhãn hồi tưởng không ổn, chuyển sang ứng viên 
 
 ---
 
+## 🧰 Nguồn dự phòng đã tải (10/12/2026)
+
+Cả hai bộ cùng nguồn gốc: khảo sát giảng viên/nhân viên một trường đại học tư ở Indonesia (Abid, Fachrunnisa, Bakri và cộng sự), Mendeley Data, **CC BY 4.0**, cột và giá trị đều bằng tiếng Anh. Lưu ở `data/backup/` (thư mục `data/` không lên git).
+
+| | Tệp | Quy mô | Nhãn |
+|---|---|---|---|
+| **B1** | [`gr394tdyw5`](https://data.mendeley.com/datasets/gr394tdyw5/1) → `indonesia_toi_A/Indonesian Academic employee turnover intention.csv` (139 KB) | 1.078 dòng × 17 cột, không ô trống, 36 dòng trùng, 39% `1` | `toi_turnover_intention` |
+| **B2** | [`9mv23g8sy7`](https://data.mendeley.com/datasets/9mv23g8sy7/1) → `indonesia_toi_B/Final Primary_dataset_...csv` (73 KB) | 527 dòng × 21 cột, 17 dòng trùng, 38% `1` | `TOI (turnover intention)` |
+
+**Điều cần biết trước khi dùng:**
+1. **Nhãn là ý định nghỉ việc**, không phải nghỉ việc thật. Phải đổi câu hỏi dự đoán thành "dự đoán ý định nghỉ việc".
+2. **B1 chứa B2**: 527 dòng đầu của B1 giống B2 (99,8% khớp các cột điểm), thêm 551 dòng mới. Các dòng thêm không trùng dòng nào của B2, nhưng **mô tả không nói rõ chúng là phiếu thật hay dữ liệu bổ sung**. B2 mang tên "Primary dataset" nên chắc chắn hơn về nguồn gốc. Cần hỏi hoặc đọc bài báo gốc trước khi dùng B1.
+3. **B2 có rò rỉ nhãn:** `TOI` gần như suy ra được từ 3 câu "In last 3 months, ..." (trung bình > 2,67 thì 183/183 dòng là 1; ≤ 2,67 thì chỉ 18/344 là 1). Nếu dùng B2 phải **loại 3 cột này**. B1 đã không có chúng.
+4. B2 bẩn hơn (có cột trống `Unnamed: 5`, tên cột lẫn tiếng Indonesia, giá trị viết hoa/thường không đồng nhất như `Masters ` / `Master's degree`), tốt cho Phần 2 nhưng tốn công làm sạch hơn.
+5. Giá trị đều là điểm Likert 1–5 và khoảng, rất ít cột số; không có `ID`.
+
+**Không dùng được / không nên dùng:**
+- Bộ y tá Philippines (`8rpp747t8w`): chỉ có file mô tả biến `.docx`, **không có file dữ liệu**.
+- Bộ Babushkin (`turnover.csv`): nguồn gốc và giấy phép chưa xác minh được.
+- IBM HR Attrition: do chính IBM mô tả là hư cấu. TECHCO (OpenML 43551): dữ liệu mô phỏng từ dữ liệu thật.
+
+**Kết luận:** Saudi vẫn là lựa chọn chính, vì có nhãn "đã từng nghỉ việc", nhiều biến và gần câu hỏi đề tài. Nếu thầy không chấp nhận, đổi sang **B2** (nguồn rõ nhất) hoặc B1 sau khi làm rõ 551 dòng thêm.
+
+---
+
 ## A0. Chọn bộ dữ liệu thay thế
 
 ### Tiêu chí bắt buộc (theo đề bài)
