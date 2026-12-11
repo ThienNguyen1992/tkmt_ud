@@ -93,6 +93,7 @@ python -m src.s1_data_audit
 * **`Health_Issues` (Q31) — loại.** Câu hỏi là "có vấn đề sức khỏe *buộc bạn phải nghỉ việc* không", tức là **lý do nghỉ việc**, chỉ biết sau khi đã nghỉ. Thêm nữa, trên tập train có 73 người trả lời `Attrition = No` (chưa từng nghỉ) nhưng vẫn chọn `Yes` ở câu này, nên câu trả lời không nhất quán.
 * **`ID` — loại.** Là mã phiếu. Trên train, ID có tương quan yếu nhưng có ý nghĩa thống kê với nhãn (Spearman ρ = −0,074, p = 0,022; trung vị ID nhóm `No` là 687, nhóm `Yes` là 540). Có thể thứ tự thu phiếu gắn với kênh phát khảo sát: đây đúng là kiểu tín hiệu giả không được để mô hình học.
 * **`Years_experience_lastorganization` (Q7) — giữ nhưng cần thận trọng.** Trên train, mọi người có từ 16 năm trở lên ở tổ chức gần nhất đều là `No` (43/43). Lý do hợp lý: người chưa từng nghỉ việc chỉ có thể mô tả tổ chức hiện tại, nơi họ đã làm cả sự nghiệp. Cột này một phần **gắn với định nghĩa của nhãn**; Phần 3 sẽ so sánh mô hình có và không có cột này.
+  * **Cập nhật ở Giai đoạn 3:** đã đo trực tiếp và thấy Q7 kết hợp với Q6 làm lộ nhãn (196/196 dòng có Q6 > Q7 đều là `Yes`), nên Q7 **bị loại khỏi mô hình chính** (xem `docs/giai_doan_3.md`, mục 1).
 * **Giới hạn chung của khảo sát hồi tưởng:** các đánh giá (hài lòng, căng thẳng, ...) được trả lời **sau khi** đã nghỉ việc, nên có thể bị ảnh hưởng bởi chính việc đã nghỉ (thiên lệch hồi tưởng). Với người chưa từng nghỉ, không rõ họ mô tả tổ chức nào (nhiều khả năng là tổ chức hiện tại). Sẽ nêu trong Phần 6.
 * **Không có cột hậu nghiệm khác** (ngày nghỉ, điểm phỏng vấn thôi việc, ...).
 

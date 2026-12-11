@@ -15,7 +15,10 @@
 - [x] **Giai đoạn 2** (làm sạch và EDA, chỉ train): `src/s2_clean_eda.py`, `docs/giai_doan_2.md`, 5 biểu đồ ở `outputs/figures/p2_*.png`. Điểm chính: nhãn khá cân bằng (43,3% Yes, mốc ngây thơ 56,7%); `Job_Opportunities` liên hệ mạnh nhất; lương tháng không liên quan; 24/32 đặc trưng có liên hệ có ý nghĩa.
 - [x] **Giai đoạn 3** (mô hình): `src/s3_modeling.py`, `docs/giai_doan_3.md`, `outputs/figures/p3_*.png`. Bỏ Q7 khỏi mô hình chính vì rò rỉ (196/196 dòng có Q6>Q7 đều là Yes). CV lặp 5×3: Rừng ngẫu nhiên F1 0,737, Boosting 0,731, Logistic 0,703, ngây thơ 0. Tinh chỉnh không cải thiện (nested CV). Chọn Rừng ngẫu nhiên mặc định; test (chấm một lần): F1 0,656, AUC 0,819, accuracy 72,4% (mốc 56,9%). F1 test thấp hơn CV 0,08, chưa rõ nguyên nhân.
 - [x] **Giai đoạn 4** (kiểm chứng): `src/s4_verify.py`, `docs/giai_doan_4.md`, `outputs/figures/p4_*.png`. Bootstrap test: F1 0,656 (CI 0,575–0,728), AUC 0,819 (0,763–0,870). Importance: `Job_Opportunities` (0,077) và `Years_Experience` (0,043) chi phối, khớp EDA (ρ=0,61). Lỗi: 66/239 sai, recall chỉ 0,22 ở nhóm trả lời Job_Opportunities=No. Rò rỉ: không có dấu hiệu rõ; `Years_Experience` là điểm nghi vấn còn lại (bỏ nó F1 0,708). Test thấp hơn CV được giải thích bằng lần chia hơi kém may (40 lần chia lại: F1 0,72±0,03; train/test cùng phân phối), nêu rõ là kết luận có giới hạn.
-- [ ] **A1:** reply thầy đăng ký lại (bản nháp ở cuối file này).
+- [x] **Giai đoạn 6** (kết luận): `docs/giai_doan_6.md`, viết cho người dùng không chuyên: đoán đúng 72% so với mốc 57%, bỏ sót khoảng 4/10 người, không dùng để quyết định cá nhân; nêu giới hạn (nhãn hồi tưởng, quan sát, cỡ mẫu nhỏ) và hướng làm tiếp.
+- [x] **Giai đoạn 5A** (AI đương đại): đã giao dữ liệu thô cho một subagent, lưu bằng chứng ở `docs/agent_5a/`, tự tính lại 16 con số (khớp 16/16, `src/s5_verify_agent.py`), so sánh ở `docs/giai_doan_5a.md`. Tác tử tự bắt rò rỉ Q6−Q7; kém hơn ở khám phá bằng nhãn trên cả test, giữ `Health_Issues`, bootstrap chỉ cho AUC. Bằng chứng: bản ghi đầy đủ `docs/agent_5a/ban_ghi_tac_tu.md` (không có liên kết chia sẻ). Hạn chế: tác tử cùng họ Claude. Hướng 5B không áp dụng được (không có cột văn bản dài).
+- [x] **Ghép notebook** `MSSV_DoAn.ipynb` (tự chứa, 6 phần + nhật ký AI, đã Restart & Run All không lỗi, khoảng 12 phút; số liệu khớp các báo cáo). **Còn lại:** điền MSSV, họ tên ở ô đầu và đổi tên tệp theo MSSV; nộp kèm `data/saudi_attrition_raw.csv`, `docs/agent_5a/`.
+- [x] **Bổ sung sau khi chấm thử (11/12/2026):** mục 4.5 (độ vững khi đổi seed CV: rừng ngẫu nhiên và boosting tương đương; ngưỡng ngoài-fold 0,40, chỉ phân tích sau), mục 4.6 (so sánh với bài báo gốc: bài báo giữ Q7 và `Health_Issues`, bước loại ngoại lệ không tái tạo được), ý về doanh nghiệp Việt Nam ở 6.3, cờ `QUICK` để chạy nhanh, chỉ tắt cảnh báo `FutureWarning`/`DeprecationWarning`; thêm `docs/van_dap.md` (câu hỏi vấn đáp kèm trả lời, 9 đoạn mã sửa tại chỗ đã chạy thử).
 
 ### ⚠️ Phát hiện khi đọc bảng câu hỏi gốc (khác với giả định ban đầu)
 1. **Nhãn không phải "sẽ nghỉ việc".** Câu Q1 là *"Bạn đã từng rời một tổ chức trước công việc hiện tại chưa?"*, còn Q2–Q34 hỏi về *tổ chức gần nhất bạn đã rời*. Đây là khảo sát **hồi tưởng**. Câu hỏi dự đoán đã được sửa cho đúng (xem `de_tai.txt`).
@@ -25,14 +28,6 @@
 5. **Dữ liệu rất bẩn về khoảng trắng** (24.980 ô), rất hợp cho Phần 2.
 
 Nếu thầy thấy nhãn hồi tưởng không ổn, chuyển sang ứng viên 2 (Babushkin, nhãn là nghỉ việc thật nhưng giấy phép chưa rõ).
-
-### Bản nháp reply thầy
-> Dạ thưa thầy, theo góp ý của thầy em xin đổi sang dữ liệu thật:
-> * **Đề tài:** Dự đoán khả năng nghỉ việc của người lao động khu vực tư nhân Ả Rập Xê Út từ dữ liệu khảo sát về đặc điểm công việc và mức độ hài lòng bằng các mô hình học máy.
-> * **Câu hỏi dự đoán:** từ thông tin cá nhân và đánh giá về điều kiện làm việc ở tổ chức gần nhất, dự đoán người lao động đã từng nghỉ việc ở tổ chức trước hay chưa (phân lớp nhị phân).
-> * **Dữ liệu:** Saudi Employee Attrition Dataset, khảo sát thật 1.191 người lao động, 35 cột, Mendeley Data, DOI 10.17632/6z2hty8php.1, giấy phép CC BY 4.0 (https://data.mendeley.com/datasets/6z2hty8php/1). Không chứa thông tin cá nhân định danh.
->
-> Em xin thầy duyệt ạ.
 
 ---
 
@@ -64,12 +59,12 @@ Cả hai bộ cùng nguồn gốc: khảo sát giảng viên/nhân viên một t
 ## A0. Chọn bộ dữ liệu thay thế
 
 ### Tiêu chí bắt buộc (theo đề bài)
-- [ ] Dữ liệu **thật** (khảo sát hoặc hồ sơ thật), có **nguồn gốc ban đầu** rõ ràng (bài báo, tổ chức thu thập), không chỉ là bản re-upload trên Kaggle.
-- [ ] Có giấy phép cho phép dùng (CC BY, CC0, ...).
-- [ ] Từ 300 dòng và 5 cột trở lên, có cột nhãn nghỉ việc.
-- [ ] Không chứa thông tin cá nhân định danh.
-- [ ] Không phải bộ đã dùng trong môn học, và chưa có quá 2 sinh viên đăng ký.
-- [ ] **Biết nhãn đo cái gì:** nghỉ việc thật (*actual attrition*) hay chỉ là *ý định* nghỉ việc (*turnover intention*). Nếu là ý định thì phải sửa câu hỏi dự đoán cho đúng.
+- [x] Dữ liệu **thật** (khảo sát hoặc hồ sơ thật), có **nguồn gốc ban đầu** rõ ràng (bài báo, tổ chức thu thập), không chỉ là bản re-upload trên Kaggle.
+- [x] Có giấy phép cho phép dùng (CC BY, CC0, ...).
+- [x] Từ 300 dòng và 5 cột trở lên, có cột nhãn nghỉ việc.
+- [x] Không chứa thông tin cá nhân định danh.
+- [ ] Không phải bộ đã dùng trong môn học, và chưa có quá 2 sinh viên đăng ký. **(Tự xác nhận với lớp: AI không kiểm tra được.)**
+- [x] **Biết nhãn đo cái gì:** nghỉ việc thật (*actual attrition*) hay chỉ là *ý định* nghỉ việc (*turnover intention*). Nếu là ý định thì phải sửa câu hỏi dự đoán cho đúng.
 
 ### Ứng viên (đã tìm sơ bộ, **còn phải mở trang gốc kiểm tra lại**)
 
@@ -82,29 +77,20 @@ Cả hai bộ cùng nguồn gốc: khảo sát giảng viên/nhân viên một t
 **Tránh:** *IBM HR Analytics Employee Attrition* (1.470 dòng). Chính IBM mô tả đây là dữ liệu hư cấu, nên sẽ gặp lại đúng ý kiến của thầy.
 
 ### Việc cần làm
-- [ ] Mở trang Mendeley của ứng viên 1, đọc mô tả, giấy phép, bộ câu hỏi; tải 3 file CSV (raw / tree / non-tree), **chỉ dùng file raw**.
-- [ ] Kiểm tra nhanh: số dòng, số cột, tỷ lệ nhãn, ô thiếu, cột nào là nhãn và nhãn đo cái gì.
-- [ ] Nếu ứng viên 1 không đạt thì chuyển sang ứng viên 2, rồi 3.
-
----
-
-## A1. Đăng ký lại với thầy (làm ngay, trước khi code)
-- [ ] Reply topic đăng ký: tên đề tài mới, câu hỏi dự đoán, link nguồn gốc (DOI Mendeley + bài báo), giấy phép, số dòng/cột, nêu rõ đây là **dữ liệu khảo sát thật**.
-- [ ] Chờ thầy duyệt rồi mới làm A2.
-
-Bản nháp tên đề tài (cho ứng viên 1):
-> *Dự đoán khả năng nghỉ việc của nhân viên khu vực tư nhân Ả Rập Xê Út từ dữ liệu khảo sát về đặc điểm công việc và mức độ hài lòng bằng các mô hình học máy.*
+- [x] Mở trang Mendeley của ứng viên 1, đọc mô tả, giấy phép, bộ câu hỏi; tải 3 file CSV (raw / tree / non-tree), **chỉ dùng file raw**.
+- [x] Kiểm tra nhanh: số dòng, số cột, tỷ lệ nhãn, ô thiếu, cột nào là nhãn và nhãn đo cái gì.
+- [x] ~~Nếu ứng viên 1 không đạt thì chuyển sang ứng viên 2, rồi 3.~~ Không cần: ứng viên 1 đạt.
 
 ---
 
 ## A2. Làm lại Giai đoạn 1 với dữ liệu mới
-- [ ] Đặt dữ liệu vào thư mục mới (ví dụ `data/`), giữ `archive/` cũ ngoài đồ án hoặc xóa.
-- [ ] Cập nhật `de_tai.txt`.
-- [ ] Viết lại `src/common.py`: đường dẫn, `ID_COL` (nếu có), `TARGET_COL`, `TARGET_MAPPING`, các nhóm cột (số / nhị phân / danh nghĩa / thứ bậc, thang Likert 1–5), `COLUMN_SPECS` cho mọi cột.
-- [ ] Sửa `src/s1_data_audit.py`: bỏ phần so sánh train/test có sẵn (dữ liệu mới thường không chia sẵn), giữ phần kiểm kê cột và rà soát rò rỉ.
-- [ ] Viết lại `docs/giai_doan_1.md`, nêu rõ: ai trả lời khảo sát, thời điểm, cách lấy mẫu, dữ liệu tự khai báo.
-- [ ] **Rà soát rò rỉ kỹ hơn**: với dữ liệu khảo sát, có câu hỏi nào được hỏi *sau* khi đã nghỉ việc không (ví dụ "lý do rời công ty")? Nếu có thì phải loại.
-- [ ] Cập nhật dòng Phần 1 trong `nhat_ky_ai.md`, ghi lại việc đổi dữ liệu theo góp ý của thầy.
+- [x] Đặt dữ liệu vào thư mục mới (ví dụ `data/`), giữ `archive/` cũ ngoài đồ án hoặc xóa.
+- [x] Cập nhật `de_tai.txt`.
+- [x] Viết lại `src/common.py`: đường dẫn, `ID_COL` (nếu có), `TARGET_COL`, `TARGET_MAPPING`, các nhóm cột (số / nhị phân / danh nghĩa / thứ bậc, thang Likert 1–5), `COLUMN_SPECS` cho mọi cột.
+- [x] Sửa `src/s1_data_audit.py`: bỏ phần so sánh train/test có sẵn (dữ liệu mới thường không chia sẵn), giữ phần kiểm kê cột và rà soát rò rỉ.
+- [x] Viết lại `docs/giai_doan_1.md`, nêu rõ: ai trả lời khảo sát, thời điểm, cách lấy mẫu, dữ liệu tự khai báo.
+- [x] **Rà soát rò rỉ kỹ hơn**: với dữ liệu khảo sát, có câu hỏi nào được hỏi *sau* khi đã nghỉ việc không (ví dụ "lý do rời công ty")? Nếu có thì phải loại.
+- [x] Cập nhật dòng Phần 1 trong `nhat_ky_ai.md`, ghi lại việc đổi dữ liệu theo góp ý của thầy.
 
 ---
 
@@ -121,6 +107,5 @@ Bản nháp tên đề tài (cho ứng viên 1):
 ---
 
 ## Rủi ro
-- Thầy duyệt chậm thì mất thời gian. Có thể làm song song A0 với Plan B, chưa xóa gì của bộ cũ cho tới khi được duyệt.
 - Dữ liệu khó dự đoán (AUC thấp): chấp nhận được, miễn là so với mô hình ngây thơ và giải thích trung thực.
 - Dữ liệu ít dòng thì kết quả dao động: dùng Repeated CV và bootstrap để nói rõ mức chắc chắn.

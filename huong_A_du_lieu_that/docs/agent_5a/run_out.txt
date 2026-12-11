@@ -1,0 +1,134 @@
+rows 1191 -> after dedupe 1190 | missing values: 0
+Attrition=Yes rate: 0.4319 (n=1190)
+Attrition rate by ID quintile (ID = row order artefact, dropped): [0.483, 0.487, 0.483, 0.29, 0.416]
+
+=== LEAKAGE CHECK: total-experience bracket minus experience-at-last-organization bracket ===
+         mean  count
+gap                 
+0    0.280851    940
+1    1.000000    195
+2    1.000000     30
+3    1.000000     21
+4    1.000000      4
+=> gap>0 means the person worked elsewhere before => Attrition=Yes by definition (250 rows, rate 1.000)
+   Among gap==0 rows with experience brackets equal and >=2 (never switched): Yes rate 0.061 (n=115)
+
+train 952 test 238
+
+######## MAIN MODEL: without the two tautological experience columns (31 features) ########
+--- 5-fold CV on TRAIN (mean+-sd) ---
+Baseline(majority)   AUC 0.500+-0.000 | Acc 0.568+-0.002 | BalAcc 0.500 | F1 0.000
+LogReg L2            AUC 0.819+-0.026 | Acc 0.744+-0.029 | BalAcc 0.738 | F1 0.700
+RandomForest         AUC 0.836+-0.028 | Acc 0.753+-0.027 | BalAcc 0.747 | F1 0.710
+HistGradBoost        AUC 0.834+-0.028 | Acc 0.743+-0.032 | BalAcc 0.738 | F1 0.702
+tuned LogReg {'m__C': 0.1} CV AUC 0.819
+tuned HistGB {'m__learning_rate': 0.03, 'm__max_depth': 3, 'm__max_iter': 200} CV AUC 0.834
+Selected (by CV AUC on train): HistGB
+decision threshold from train OOF (max balanced acc): 0.42
+--- HOLDOUT TEST (n=238), model=HistGB ---
+AUC 0.792 | Accuracy 0.697 | BalAcc 0.702 | F1 0.679 | Brier 0.183
+majority-class accuracy on test: 0.567
+confusion TN 90 FP 45 FN 27 TP 76 | precision 0.628 recall 0.738
+Test AUC 95% bootstrap CI: [0.733, 0.846]
+  (ref) LogReg   test AUC 0.768
+  (ref) HistGB   test AUC 0.792
+--- permutation importance on TEST for HistGB (AUC drop, 30 repeats) ---
+                    feat   mean     sd
+       Job_Opportunities 0.1135 0.0229
+                JobTitle 0.0202 0.0048
+Training_programs_last3y 0.0178 0.0069
+                  Sector 0.0147 0.0053
+              Department 0.0122 0.0055
+  Get_Deserved_Promotion 0.0100 0.0095
+        MedicalInsurance 0.0072 0.0045
+              Allowances 0.0055 0.0044
+        Payment_Overtime 0.0046 0.0032
+           Job_Stability 0.0040 0.0082
+           MonthlySalary 0.0033 0.0018
+          Job_Engagement 0.0025 0.0052
+--- permutation importance for LogReg (test AUC 0.768) ---
+                    feat   mean
+       Job_Opportunities 0.0788
+                JobTitle 0.0137
+Training_programs_last3y 0.0128
+                  Sector 0.0121
+              Department 0.0094
+        MedicalInsurance 0.0084
+         Academic_degree 0.0067
+           Maritalstatus 0.0049
+--- LogReg standardised coefficients (+ = more likely Attrition=Yes) ---
+cat__Job_Stability_Yes                     -0.521
+cat__Department_patient affairs            -0.474
+cat__Get_Deserved_Promotion_Yes            -0.440
+cat__JobTitle_teacher                      -0.379
+cat__Emotional_Commitment_High             -0.344
+cat__Sector_transport sector               -0.331
+cat__JobTitle_receptionist                 -0.291
+ord__Training_programs_last3y              -0.282
+cat__Department_safety & security           0.250
+cat__JobTitle_relationships specialist      0.260
+cat__Job_Engagement_Difficult               0.281
+cat__Gender_Male                            0.321
+cat__Sector_energy sector                   0.420
+cat__Sector_communications and it sector    0.435
+cat__MedicalInsurance_Yes                   0.471
+cat__Job_Opportunities_Yes                  1.334
+
+######## REFERENCE ONLY: with all columns (includes the leaky experience columns) (33 features) ########
+--- 5-fold CV on TRAIN (mean+-sd) ---
+Baseline(majority)   AUC 0.500+-0.000 | Acc 0.568+-0.002 | BalAcc 0.500 | F1 0.000
+LogReg L2            AUC 0.898+-0.022 | Acc 0.803+-0.030 | BalAcc 0.795 | F1 0.762
+RandomForest         AUC 0.880+-0.020 | Acc 0.794+-0.026 | BalAcc 0.787 | F1 0.755
+HistGradBoost        AUC 0.913+-0.019 | Acc 0.831+-0.027 | BalAcc 0.822 | F1 0.794
+tuned LogReg {'m__C': 0.3} CV AUC 0.900
+tuned HistGB {'m__learning_rate': 0.05, 'm__max_depth': 3, 'm__max_iter': 200} CV AUC 0.915
+Selected (by CV AUC on train): HistGB
+decision threshold from train OOF (max balanced acc): 0.43
+--- HOLDOUT TEST (n=238), model=HistGB ---
+AUC 0.884 | Accuracy 0.811 | BalAcc 0.806 | F1 0.778 | Brier 0.132
+majority-class accuracy on test: 0.567
+confusion TN 114 FP 21 FN 24 TP 79 | precision 0.790 recall 0.767
+Test AUC 95% bootstrap CI: [0.840, 0.925]
+  (ref) LogReg   test AUC 0.880
+  (ref) HistGB   test AUC 0.884
+--- permutation importance on TEST for HistGB (AUC drop, 30 repeats) ---
+                             feat   mean     sd
+                 Years_Experience 0.1603 0.0252
+Years_experience_lastorganization 0.1340 0.0170
+                Job_Opportunities 0.0378 0.0145
+                         JobTitle 0.0137 0.0052
+         Training_programs_last3y 0.0109 0.0051
+           Get_Deserved_Promotion 0.0087 0.0062
+                       Department 0.0084 0.0035
+                           Sector 0.0068 0.0031
+                       Allowances 0.0046 0.0032
+                         OverTime 0.0032 0.0013
+             Emotional_Commitment 0.0031 0.0054
+         Useful_Training_Programs 0.0029 0.0030
+--- permutation importance for LogReg (test AUC 0.880) ---
+                             feat   mean
+Years_experience_lastorganization 0.1996
+                 Years_Experience 0.1888
+                Job_Opportunities 0.0299
+                         JobTitle 0.0108
+         Training_programs_last3y 0.0065
+                  Physical_Stress 0.0059
+                           Sector 0.0056
+             Emotional_Commitment 0.0054
+--- LogReg standardised coefficients (+ = more likely Attrition=Yes) ---
+ord__Years_experience_lastorganization     -2.452
+cat__JobTitle_teacher                      -0.807
+cat__Department_patient affairs            -0.612
+cat__Get_Deserved_Promotion_Yes            -0.534
+cat__Sector_transport sector               -0.530
+cat__Job_Stability_Yes                     -0.427
+cat__Emotional_Commitment_High             -0.393
+cat__JobTitle_receptionist                 -0.357
+cat__JobTitle_sales executive               0.356
+cat__JobTitle_relationships specialist      0.396
+cat__Job_Engagement_Difficult               0.403
+cat__MedicalInsurance_Yes                   0.499
+cat__Sector_energy sector                   0.517
+cat__Sector_communications and it sector    0.570
+cat__Job_Opportunities_Yes                  1.426
+ord__Years_Experience                       2.677
