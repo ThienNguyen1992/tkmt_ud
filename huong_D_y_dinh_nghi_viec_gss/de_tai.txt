@@ -1,0 +1,27 @@
+Họ và tên: Nguyễn Phúc Thiện
+MSSV: 23810017
+
+Tên đề tài: Dự đoán ý định nghỉ việc của nhân viên dựa trên đặc điểm công việc,
+thu nhập, mức độ hài lòng và điều kiện làm việc từ dữ liệu khảo sát GSS bằng các mô hình học máy
+
+Câu hỏi dự đoán: Dựa trên các thông tin về công việc, thu nhập, mức độ hài lòng, cơ hội
+phát triển và điều kiện làm việc tại thời điểm khảo sát, có thể dự đoán một nhân viên
+đang đi làm thuê có ý định nghỉ việc (chủ động tìm việc ở công ty khác) trong 12 tháng
+tới hay không? Đây là bài toán phân lớp nhị phân (Có/Không). Kết quả phục vụ bộ phận
+Nhân sự (HR) nhận diện những nhóm dễ có ý định rời đi để chủ động cải thiện điều kiện
+làm việc ở cấp nhóm, phòng ban (không dùng để quyết định về từng cá nhân).
+
+Nguồn dữ liệu (dữ liệu thật): General Social Survey (GSS) 1972-2024 Release 3a — mô-đun
+Quality of Worklife (QWL), do NORC tại Đại học Chicago thực hiện cùng Viện NIOSH của Mỹ:
+https://gss.norc.org/quality-of-worklife.html (tải tệp Stata tại
+https://gss.norc.org/get-the-data/stata.html). Dữ liệu tải công khai, không cần đăng ký;
+NORC yêu cầu trích dẫn và không ghi giấy phép mở kiểu CC BY, nên bài nộp kèm code tự tải
+dữ liệu thay vì đăng lại tệp.
+
+Mô tả ngắn gọn: tệp gốc 75.699 dòng x 6.943 cột (1972-2024). Đề tài dùng 8.025 người đi
+làm thuê có trả lời câu hỏi về ý định đổi việc ở 6 đợt khảo sát có đủ phần QWL (2002,
+2006, 2010, 2014, 2018 và 2022), với 48 đặc trưng. Đáp án (nhãn) lấy từ câu hỏi TRYNEWJB
+của GSS ("Trong năm tới, khả năng bạn chủ động tìm việc ở một công ty khác là bao nhiêu?"):
+gộp "Rất có thể" và "Có thể" là có ý định (41,2%), "Không hề" là không (58,8%). Nhãn là ý
+định tự khai, không phải hành vi nghỉ việc đã xảy ra. Dữ liệu không chứa thông tin cá nhân
+định danh (chỉ có mã phiếu).

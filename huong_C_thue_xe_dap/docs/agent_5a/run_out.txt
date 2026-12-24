@@ -1,0 +1,83 @@
+== 1. DỮ LIỆU ==
+Số dòng: 8760; từ 01/12/2017 đến 30/11/2018; ô trống: 0; dòng trùng: 0
+
+== 2. CÁC CON SỐ ĐƯỢC HỎI (dữ liệu gốc) ==
+Số giờ đóng cửa: 295 (tổng số xe trong các giờ này: 0; giờ mở cửa có 0 xe: 0)
+Số giờ độ ẩm = 0: 17
+Số xe trung bình mỗi giờ khi mở cửa: 729.16 (tính cả giờ đóng cửa: 704.60)
+Giờ cao điểm: 18h, trung bình 1554.02 xe
+Pearson(nhiệt độ, số xe), giờ mở cửa: 0.5627
+
+== 3. LÀM SẠCH ==
+Độ ẩm 0 giả: 17 giờ -> khôi phục trong khoảng 33-72%
+Điểm sương 0 giả: 9 giờ; nhiệt độ 0 giả: 1 giờ (29/11/2018 18h -> 6.0 độ)
+Pearson sau làm sạch: 0.5628
+
+== 4. CHIA DỮ LIỆU THEO THỜI GIAN ==
+Huấn luyện: 08/12/2017 - 17/09/2018, 6768 giờ mở cửa, y trung bình 707.5
+Kiểm tra: 20/09/2018 - 30/11/2018, 1529 giờ mở cửa, y trung bình 867.4
+Đã loại: 295 giờ đóng cửa, 168 giờ của 7 ngày đầu
+
+== 5. MÔ HÌNH (chọn bằng 5 lượt kiểm định 28 ngày nối tiếp trong tập huấn luyện, KHÔNG nhìn tập kiểm tra) ==
+
+Kịch bản A (không dùng thời tiết ngày mai)
+                 Mô hình  MAE kiểm định  MAE test  RMSE test  R2 test
+ Mốc: cùng giờ hôm trước        344.138   260.530    433.690    0.439
+Mốc: cùng giờ tuần trước        349.095   286.309    478.147    0.318
+                   Ridge        275.917   202.114    334.643    0.666
+           Random Forest        322.865   205.628    340.780    0.654
+                  HistGB        339.881   226.276    354.146    0.626
+            HistGB tỉ lệ        341.945   240.874    372.267    0.587
+-> Chọn theo kiểm định: Ridge
+
+Kịch bản B (biết đúng thời tiết ngày mai)
+                 Mô hình  MAE kiểm định  MAE test  RMSE test  R2 test
+ Mốc: cùng giờ hôm trước        344.138   260.530    433.690    0.439
+Mốc: cùng giờ tuần trước        349.095   286.309    478.147    0.318
+                   Ridge        270.838   175.730    259.813    0.799
+           Random Forest        216.403   153.214    230.272    0.842
+                  HistGB        213.948   143.367    210.720    0.868
+            HistGB tỉ lệ        210.172   139.044    198.206    0.883
+-> Chọn theo kiểm định: HistGB tỉ lệ
+
+== 6. KẾT QUẢ CHÍNH TRÊN TẬP KIỂM TRA ==
+Kịch bản A (không dùng thời tiết ngày mai): Ridge, MAE = 202.11, R2 = 0.6660
+Kịch bản B (biết đúng thời tiết ngày mai): HistGB tỉ lệ, MAE = 139.04, R2 = 0.8828
+Kịch bản A: MAE giảm so với mốc hôm trước 58.42 xe, khoảng tin cậy 95% [27.85; 89.80]
+Kịch bản B: MAE giảm so với mốc hôm trước 121.49 xe, khoảng tin cậy 95% [74.07; 173.61]
+Kịch bản A, huấn luyện lại mỗi tuần: MAE = 202.39, R2 = 0.6671
+
+Sai số theo nhóm (mô hình được chọn, huấn luyện một lần):
+  Tháng 9: 216 giờ, y TB 972, MAE A 294.9, MAE B 197.3, lệch TB của A (dự báo - thật) -77.0
+  Tháng 10: 665 giờ, y TB 978, MAE A 213.8, MAE B 128.2, lệch TB của A (dự báo - thật) -1.3
+  Tháng 11: 648 giờ, y TB 719, MAE A 159.2, MAE B 130.7, lệch TB của A (dự báo - thật) +0.2
+  Ngày mưa >= 5 mm: 257 giờ, y TB 617, MAE A 459.7, MAE B 171.5, lệch TB của A (dự báo - thật) +315.0
+  Ngày còn lại: 1272 giờ, y TB 918, MAE A 150.1, MAE B 132.5, lệch TB của A (dự báo - thật) -77.3
+
+== 7. ĐẶC TRƯNG QUAN TRỌNG (hoán vị trên tập kiểm tra, MAE tăng thêm bao nhiêu xe, TB 10 lần) ==
+
+Kịch bản A (không dùng thời tiết ngày mai) - Ridge
+xe_TB_cung_gio_7_ngay   306.9
+gio                      72.2
+ngay_nghi                45.5
+xe_TB_ngay_hom_truoc     30.4
+xe_TB_7_ngay             22.6
+xe_cung_gio_hom_truoc     8.4
+do_am_TB_hom_truoc        3.6
+thu                       2.0
+Hoán vị cả nhóm 5 biến lịch sử số xe cùng lúc: 330.8
+
+Kịch bản B (biết đúng thời tiết ngày mai) - HistGB tỉ lệ
+gio                        231.8
+TT_hum                      78.3
+TT_temp                     48.1
+xe_cung_gio_7_ngay_truoc    39.1
+ngay_nghi                   31.3
+TT_solar                    21.3
+TT_rain                     21.0
+xe_cung_gio_hom_truoc       15.8
+Hoán vị cả nhóm 5 biến lịch sử số xe cùng lúc: 96.6
+
+== 8. DỰ BÁO NGÀY MAI 01/12/2018 (kịch bản A, huấn luyện lại trên toàn bộ dữ liệu, giả định mở cửa) ==
+0h:582 1h:520 2h:389 3h:272 4h:168 5h:124 6h:155 7h:303 8h:635 9h:530 10h:536 11h:609 12h:723 13h:797 14h:845 15h:882 16h:930 17h:974 18h:942 19h:807 20h:723 21h:695 22h:640 23h:524
+Tổng cả ngày: 14305

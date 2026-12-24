@@ -33,7 +33,7 @@
 * **Bản chất & thời điểm thu thập:** Đây là **dữ liệu mô phỏng (synthetic)** được tạo giả lập để phục vụ bài toán HR Analytics (dấu thời gian các tệp trong `archive.zip` là `11/06/2024`). Do không phải dữ liệu khảo sát nhân viên thật ngoài đời, bộ dữ liệu không chứa thông tin cá nhân thật. Nguồn **không công bố cách sinh dữ liệu**, nên dữ liệu không đại diện cho công ty, ngành, quốc gia hay thời điểm nào. Giảng viên đã góp ý: giữ bộ này thì bỏ kết luận cho HR và nói rõ giới hạn; đồ án đi theo hướng đó.
 * **Bằng chứng định lượng cho thấy dữ liệu là mô phỏng** (chạy `python -m src.s2a_synthetic_signals`, chỉ trên `train.csv`, chi tiết ở Phần 2):
   * 19.050 bản ghi (32,0%) có `Years at Company > Age - 16`, tức bắt đầu làm ở công ty hiện tại trước 16 tuổi.
-  * 42.283 bản ghi (70,9%) có `Company Tenure > Age`. Giả thuyết `Company Tenure` tính theo tháng cũng bị bác bỏ (87,1% bản ghi có `Years at Company × 12 > Company Tenure`).
+  * 42.283 bản ghi (70,9%) có `Company Tenure > Age`, dù trang Kaggle ghi cột này là tổng số **năm** làm trong ngành. Giả thuyết cột này thật ra tính theo tháng cũng bị bác bỏ (87,1% bản ghi có `Years at Company × 12 > Company Tenure`).
   * Lương không tăng theo cấp bậc: trung vị `Monthly Income` của Entry / Mid / Senior là 7.385 / 7.322 / 7.349 (Spearman ρ = −0,006).
   * `Age` và `Distance from Home` phân phối đều (kiểm định chi bình phương p = 0,423 và 0,772); số người phụ thuộc không khác nhau giữa người độc thân và đã kết hôn (1,65 so với 1,65).
 * **Quy mô & hiện trạng tệp gốc** (trích từ kết quả chạy `python -m src.s1_data_audit`):
@@ -46,6 +46,8 @@
 
 ### 2.3. Bảng mô tả 24 cột (đối chiếu từ `train.csv`)
 
+Ý nghĩa và đơn vị theo mô tả trên trang Kaggle; trang này không mô tả `Overtime` và `Number of Dependents`, nên hai cột đó suy từ tên cột.
+
 | STT | Tên cột | Kiểu dữ liệu | Ý nghĩa | Đơn vị | Loại biến | Có tại lúc dự đoán? | Giá trị / Phạm vi quan sát (Train) |
 |---:|---|---|---|---|---|---|---|
 | 1 | `Employee ID` | `int64` | Mã định danh duy nhất của nhân viên | Không có (ID) | Định danh (loại bỏ) | Có (nhưng là mã ID) | `1 .. 74,498` |
@@ -53,19 +55,19 @@
 | 3 | `Gender` | `str` | Giới tính | Không có | Định tính nhị phân | Có | `Male`, `Female` |
 | 4 | `Years at Company` | `int64` | Số năm làm việc tại công ty hiện tại | Năm | Định lượng rời rạc | Có | `1 .. 51` |
 | 5 | `Job Role` | `str` | Nhóm ngành / vai trò công việc | Không có | Định tính danh nghĩa | Có | `Technology`, `Healthcare`, `Education`, `Media`, `Finance` |
-| 6 | `Monthly Income` | `int64` | Thu nhập hàng tháng | Tiền tệ giả lập (thường hiểu USD/tháng) | Định lượng | Có | `1,316 .. 16,149` |
+| 6 | `Monthly Income` | `int64` | Thu nhập hàng tháng | Đô la/tháng | Định lượng | Có | `1,316 .. 16,149` |
 | 7 | `Work-Life Balance` | `str` | Mức độ cân bằng công việc – cuộc sống | Thang 4 mức | Định tính thứ bậc | Có | `Poor < Fair < Good < Excellent` |
 | 8 | `Job Satisfaction` | `str` | Mức độ hài lòng công việc | Thang 4 mức | Định tính thứ bậc | Có | `Low < Medium < High < Very High` |
 | 9 | `Performance Rating` | `str` | Đánh giá hiệu suất gần nhất | Thang 4 mức | Định tính thứ bậc | Có | `Low < Below Average < Average < High` |
 | 10 | `Number of Promotions` | `int64` | Số lần được thăng chức | Lần | Định lượng rời rạc | Có | `0 .. 4` |
 | 11 | `Overtime` | `str` | Có làm thêm giờ hay không | Không có | Định tính nhị phân | Có | `No`, `Yes` |
-| 12 | `Distance from Home` | `int64` | Khoảng cách từ nhà đến nơi làm việc | Đơn vị giả lập (km/dặm, không ghi rõ ở nguồn) | Định lượng rời rạc | Có | `1 .. 99` |
+| 12 | `Distance from Home` | `int64` | Khoảng cách từ nhà đến nơi làm việc | Dặm | Định lượng rời rạc | Có | `1 .. 99` |
 | 13 | `Education Level` | `str` | Trình độ học vấn cao nhất | Cấp bậc học vấn | Định tính thứ bậc | Có | `High School < Associate Degree < Bachelor’s Degree < Master’s Degree < PhD` |
 | 14 | `Marital Status` | `str` | Tình trạng hôn nhân | Không có | Định tính danh nghĩa | Có | `Single`, `Married`, `Divorced` |
 | 15 | `Number of Dependents` | `int64` | Số người phụ thuộc | Người | Định lượng rời rạc | Có | `0 .. 6` |
 | 16 | `Job Level` | `str` | Cấp bậc công việc hiện tại | Cấp bậc | Định tính thứ bậc | Có | `Entry < Mid < Senior` |
 | 17 | `Company Size` | `str` | Quy mô công ty | Nhóm quy mô | Định tính thứ bậc | Có | `Small < Medium < Large` |
-| 18 | `Company Tenure` | `int64` | Số năm gắn với công ty (giá trị tới 128, vượt tuổi nhân viên) | Năm | Định lượng rời rạc | Có (cần làm rõ ở Phần 2) | `2 .. 128` |
+| 18 | `Company Tenure` | `int64` | Tổng số năm làm trong ngành (theo nguồn; giá trị tới 128, vượt tuổi nhân viên) | Năm | Định lượng rời rạc | Có | `2 .. 128` |
 | 19 | `Remote Work` | `str` | Có làm việc từ xa hay không | Không có | Định tính nhị phân | Có | `No`, `Yes` |
 | 20 | `Leadership Opportunities` | `str` | Có cơ hội lãnh đạo hay không | Không có | Định tính nhị phân | Có | `No`, `Yes` |
 | 21 | `Innovation Opportunities` | `str` | Có cơ hội đổi mới/sáng tạo hay không | Không có | Định tính nhị phân | Có | `No`, `Yes` |

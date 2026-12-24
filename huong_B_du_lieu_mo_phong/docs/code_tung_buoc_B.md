@@ -62,10 +62,10 @@ from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassif
 from sklearn.impute import SimpleImputer
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (ConfusionMatrixDisplay, RocCurveDisplay, accuracy_score, confusion_matrix,
+from sklearn.metrics import (ConfusionMatrixDisplay, RocCurveDisplay, accuracy_score,
                              f1_score, make_scorer, precision_score, recall_score, roc_auc_score)
 from sklearn.model_selection import (RandomizedSearchCV, RepeatedStratifiedKFold, StratifiedKFold,
-                                     cross_val_predict, cross_val_score, cross_validate)
+                                     cross_val_score, cross_validate)
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 ```
@@ -87,6 +87,49 @@ pd.set_option("display.width", 200, "display.max_columns", 40)
 > **Cần để ý:** Chạy lại phải ra đúng các số trong báo cáo.
 
 ## Phần 1. Bài toán và dữ liệu
+
+### 1.1. Câu hỏi dự đoán
+
+**Dự đoán gì?** Với mỗi bản ghi nhân viên **mô phỏng**, bài này dự đoán người đó **ở lại (`Stayed`) hay đã nghỉ việc (`Left`)**, và xem mô hình đoán tốt hơn mô hình ngây thơ bao nhiêu. Nhãn là cột `Attrition`; trang nguồn mô tả là "nhân viên đã rời công ty hay chưa". Nguồn không nói việc nghỉ xảy ra trong khoảng thời gian nào, nên không thể hiểu nhãn này là "sẽ nghỉ trong mấy tháng tới".
+
+**Từ những thông tin nào?** Từ 22 đặc trưng, chia theo loại biến:
+
+| Loại | Số cột | Gồm những gì |
+|---|:---:|---|
+| Định lượng | 7 | tuổi, số năm ở công ty, lương tháng, số lần thăng chức, khoảng cách tới chỗ làm, số người phụ thuộc, số năm trong ngành |
+| Nhị phân | 5 | giới tính, làm thêm giờ, làm từ xa, cơ hội lãnh đạo, cơ hội đổi mới |
+| Danh nghĩa | 2 | lĩnh vực làm việc, tình trạng hôn nhân |
+| Thứ bậc | 8 | cân bằng công việc và cuộc sống, hài lòng, hiệu suất, học vấn, cấp bậc, quy mô công ty, uy tín công ty, mức được ghi nhận |
+
+**Phân lớp hay hồi quy?** Đây là bài toán **phân lớp nhị phân**, vì nhãn chỉ có hai giá trị. Bài mã hóa `Stayed = 0` và `Left = 1`.
+
+**Ai sẽ dùng kết quả, để làm gì?** Người học hoặc nhóm phân tích muốn **tập và kiểm chứng một quy trình học máy** (pipeline, kiểm tra chéo, tìm siêu tham số, bootstrap, chống rò rỉ) trước khi làm với dữ liệu nhân sự thật. Bộ phận nhân sự **không** phải người dùng: dữ liệu do máy sinh ra nên không cho biết điều gì khiến nhân viên thật nghỉ việc.
+
+### 1.2. Dữ liệu
+
+**Nguồn.** *Employee Attrition Classification Dataset*, do tài khoản *stealthtechnologies* đăng trên Kaggle: https://www.kaggle.com/datasets/stealthtechnologies/employee-attrition-dataset.
+
+**Giấy phép.** **Apache 2.0**, theo trang Kaggle: được dùng, chỉnh sửa và chia sẻ lại, với điều kiện giữ thông báo bản quyền và giấy phép.
+
+**Cách thu thập.** Không có thu thập. Chính trang Kaggle ghi đây là dữ liệu **mô phỏng** (*synthetic, simulated*), và **không công bố** cách sinh ra dữ liệu. Vì vậy dữ liệu không đại diện cho công ty, quốc gia hay thời điểm nào. Bước 13 và 14 đưa ra bằng chứng bằng số cho nhận xét này.
+
+**Thời gian thu thập.** Không có. Hai tệp trong `archive.zip` ghi ngày 11/06/2024, nhưng đó là ngày của tệp, không phải ngày khảo sát.
+
+**Thông tin cá nhân.** Không có thông tin của người thật. `Employee ID` chỉ là số thứ tự được tạo ra.
+
+**Số dòng, số cột.** Tổng cộng **74.498 dòng và 24 cột**, tác giả đã chia sẵn thành `archive/train.csv` (59.598 dòng) và `archive/test.csv` (14.900 dòng). Mỗi dòng là một nhân viên mô phỏng. 24 cột gồm 1 mã `Employee ID`, 22 đặc trưng và 1 nhãn.
+
+**Bảng mô tả các cột.** Bảng ở Bước 9 có đủ 24 cột: tên, ý nghĩa, đơn vị, loại biến, các giá trị, và lúc dự đoán đã biết hay chưa.
+
+### 1.3. Lúc dự đoán thật, cột nào đã biết và cột nào phải loại?
+
+**"Lúc dự đoán thật" là khi nào?** Là lúc nhân viên còn đang làm việc và công ty muốn biết họ sẽ ở lại hay rời đi.
+
+**Đã biết, giữ lại: cả 22 đặc trưng.** Đây đều là thông tin mà một công ty có thể có khi nhân viên còn làm việc: hồ sơ, lương, cấp bậc, kết quả đánh giá, khảo sát hài lòng. Tuy vậy, nguồn không nói các giá trị được ghi trước hay sau khi nghỉ, nên đây là **giả định** của bài.
+
+**Phải loại: `Employee ID`.** Đây chỉ là mã, không nói gì về nhân viên và không dùng được cho người mới. Bước 10 kiểm tra thêm và thấy mã này không liên quan đến nhãn. Cột `Attrition` là đáp án nên cũng không được nằm trong đặc trưng.
+
+**Cột chỉ có sau khi biết kết quả: không thấy.** Trong 24 cột không có cột nào kiểu "lý do nghỉ việc" hay "ngày nghỉ việc". Vì vậy ở bài này, rò rỉ nếu có sẽ đến từ quy trình, không phải từ tên cột; Bước 39 và 40 kiểm tra lại điều đó.
 
 ### Bước 4. Đọc dữ liệu train và test
 
@@ -171,24 +214,55 @@ print("ID chồng chéo giữa train và test:", len(set(train_raw[ID_COL]) & se
 
 > **Cần để ý:** Mong đợi: 0 ô thiếu, 0 dòng trùng, 0 ID chồng chéo.
 
-### Bước 9. Bảng mô tả 24 cột (loại biến, biết lúc dự đoán không)
+### Bước 9. Bảng mô tả 24 cột (ý nghĩa, đơn vị, loại biến, giá trị, biết lúc dự đoán không)
 
-Đề yêu cầu bảng mô tả cột: tên, ý nghĩa, đơn vị, loại biến, và cột nào đã biết lúc dự đoán thật. Ở đây gom thành bảng gọn bằng cách điền loại biến từ các danh sách trên.
+Đề yêu cầu bảng mô tả cột: tên, ý nghĩa, đơn vị, loại biến, và cột nào đã biết lúc dự đoán thật. Ý nghĩa và đơn vị khai báo tay theo mô tả trên trang Kaggle (trang này không mô tả `Overtime` và `Number of Dependents`, nên hai cột đó suy từ tên cột); loại biến và các giá trị lấy từ các danh sách trên và từ tập train. Dấu `<` chỉ thứ tự từ thấp đến cao.
 
 ```python
 def kind(c):
     if c == ID_COL: return "Định danh (loại khỏi mô hình)"
     if c == TARGET: return "Nhãn nhị phân"
     return ("Số" if c in NUMERIC_COLS else "Nhị phân" if c in BINARY_COLS else "Danh nghĩa" if c in NOMINAL_COLS else "Thứ bậc")
+MEANING = {   # cột: (ý nghĩa, đơn vị)
+    "Employee ID": ("Mã nhân viên", "Không có"),
+    "Age": ("Tuổi", "Năm"),
+    "Gender": ("Giới tính", "Không có"),
+    "Years at Company": ("Số năm làm ở công ty", "Năm"),
+    "Job Role": ("Phòng ban hoặc lĩnh vực làm việc", "Không có"),
+    "Monthly Income": ("Lương tháng", "Đô la/tháng"),
+    "Work-Life Balance": ("Cảm nhận về cân bằng công việc – cuộc sống", "Thang 4 mức"),
+    "Job Satisfaction": ("Mức hài lòng với công việc", "Thang 4 mức"),
+    "Performance Rating": ("Đánh giá hiệu suất", "Thang 4 mức"),
+    "Number of Promotions": ("Tổng số lần thăng chức", "Lần"),
+    "Overtime": ("Có làm thêm giờ không", "Không có"),
+    "Distance from Home": ("Khoảng cách từ nhà đến nơi làm việc", "Dặm"),
+    "Education Level": ("Trình độ học vấn cao nhất", "5 cấp học"),
+    "Marital Status": ("Tình trạng hôn nhân", "Không có"),
+    "Number of Dependents": ("Số người phụ thuộc", "Người"),
+    "Job Level": ("Cấp bậc công việc", "Thang 3 mức"),
+    "Company Size": ("Quy mô công ty", "Thang 3 mức"),
+    "Company Tenure": ("Tổng số năm làm trong ngành (theo nguồn)", "Năm"),
+    "Remote Work": ("Có làm việc từ xa không", "Không có"),
+    "Leadership Opportunities": ("Có cơ hội lãnh đạo không", "Không có"),
+    "Innovation Opportunities": ("Có cơ hội đổi mới, sáng tạo không", "Không có"),
+    "Company Reputation": ("Cảm nhận về uy tín công ty", "Thang 4 mức"),
+    "Employee Recognition": ("Mức độ được ghi nhận", "Thang 4 mức"),
+    "Attrition": ("Ở lại hay đã nghỉ việc (NHÃN)", "Không có"),
+}
+assert set(MEANING) == set(train_raw.columns)
 inventory = pd.DataFrame({
     "Cột": train_raw.columns,
+    "Ý nghĩa": [MEANING[c][0] for c in train_raw.columns],
+    "Đơn vị": [MEANING[c][1] for c in train_raw.columns],
     "Kiểu pandas": [str(t) for t in train_raw.dtypes],
     "Loại biến": [kind(c) for c in train_raw.columns],
-    "Số mức / khoảng giá trị": [f"{train_raw[c].min()} .. {train_raw[c].max()}" if c in NUMERIC_COLS or c == ID_COL
-                                else str(train_raw[c].nunique()) + " mức" for c in train_raw.columns],
+    "Các giá trị (trên train)": [f"{train_raw[c].min()} đến {train_raw[c].max()}" if c in NUMERIC_COLS or c == ID_COL
+                                 else " < ".join(ORDINAL_CATEGORIES[c]) if c in ORDINAL_COLS
+                                 else " / ".join(sorted(train_raw[c].unique())) for c in train_raw.columns],
     "Biết lúc dự đoán?": ["Có, nhưng chỉ là mã" if c == ID_COL else "Không (mục tiêu)" if c == TARGET else "Có" for c in train_raw.columns],
 })
-inventory
+with pd.option_context("display.max_colwidth", None):
+    display(inventory)
 ```
 
 > **Cần để ý:** Cột 'Biết lúc dự đoán?': chỉ `Attrition` là 'Không' (kết quả cần dự đoán); `Employee ID` là mã nên loại khỏi mô hình.
@@ -246,7 +320,7 @@ before_after
 
 ### Bước 13. Dấu hiệu dữ liệu là mô phỏng (1): bất thường logic
 
-Theo góp ý của thầy, biến nhận xét 'dữ liệu mô phỏng' thành bằng chứng bằng số. Kiểm tra: bắt đầu làm ở công ty trước 16 tuổi, thâm niên công ty lớn hơn tuổi, và giả thuyết 'thâm niên tính theo tháng'.
+Theo góp ý của thầy, biến nhận xét 'dữ liệu mô phỏng' thành bằng chứng bằng số. Kiểm tra: bắt đầu làm ở công ty trước 16 tuổi, số năm làm trong ngành (`Company Tenure`) lớn hơn tuổi, và giả thuyết 'cột này thật ra tính theo tháng'.
 
 ```python
 n = len(train)
@@ -293,7 +367,7 @@ pd.DataFrame({"số mức": [train[c].nunique() for c in cats], "mức phổ bi�
               "tỷ lệ mức đó": [round(train[c].value_counts(normalize=True).iloc[0], 3) for c in cats]}, index=cats)
 ```
 
-> **Cần để ý:** Nhìn khoảng giá trị có hợp lý không (tuổi 18 đến 59, thu nhập hàng nghìn, `Company Tenure` tới 128 là vô lý với tuổi nhân viên).
+> **Cần để ý:** Nhìn khoảng giá trị có hợp lý không (tuổi 18 đến 59). Nguồn ghi `Company Tenure` là tổng số **năm** làm trong ngành, nhưng giá trị lên tới 128, vượt xa tuổi; nếu hiểu là tháng thì vẫn mâu thuẫn với `Years at Company` (xem Bước 13).
 
 ### Bước 16. Hàm khoảng tin cậy Wilson và bảng tỷ lệ Left theo mức
 
@@ -533,7 +607,7 @@ search = make_search().fit(X_train, y_train)
 print("F1 tốt nhất khi tìm (lạc quan):", round(search.best_score_, 4)); print({k.replace("clf__", ""): (round(v, 4) if isinstance(v, float) else int(v)) for k, v in search.best_params_.items()})
 ```
 
-> **Cần để ý:** Điểm tốt nhất của tìm kiếm là 'lạc quan' vì chọn theo chính nó. Tên tham số có tiền tố `clf__` vì nằm trong bước `clf` của pipeline.
+> **Cần để ý:** Điểm tốt nhất của tìm kiếm là 'lạc quan' vì chọn theo chính nó. Tên tham số có tiền tố `clf__` vì nằm trong bước `clf` của pipeline. HGB tự bật dừng sớm (early stopping) khi có hơn 10.000 dòng, nên `max_iter` chỉ là trần số cây, không phải số cây thật.
 
 ### Bước 30. Kiểm tra chéo lồng nhau (nested CV) cho bản tinh chỉnh
 
@@ -565,7 +639,7 @@ display(cands[["mô hình", "dạng", "f1", "f1_std", "roc_auc"]].round(4))
 print(f">>> Chọn: {CHOSEN_NAME} ({CHOSEN_FORM}); F1 CV = {cv_f1:.3f} ± {cv_f1_sd:.3f}")
 ```
 
-> **Cần để ý:** In ra mô hình được chọn và F1 CV để so với test sau này.
+> **Cần để ý:** In ra mô hình được chọn và F1 CV để so với test sau này. Lưu ý: điểm 'mặc định' lấy từ CV 5 fold lặp 2 lần, điểm 'tinh chỉnh' lấy từ nested CV 3 fold; hai cách chấm không hoàn toàn cùng chuẩn nên chỉ so sánh thô, và khi hai điểm sát nhau thì quy tắc hòa sẽ chọn bản mặc định.
 
 ### Bước 32. Dựng mô hình cuối và chấm tập test đúng một lần
 
@@ -615,7 +689,7 @@ for _ in range(1000):
     boots.append(metrics_of(yt[idx], pred[idx], prob[idx]))
 boots = pd.DataFrame(boots)
 ci = pd.DataFrame({"test": test_table.loc["Mô hình đã chọn"], "CI95 thấp": boots.quantile(.025), "CI95 cao": boots.quantile(.975),
-                   "CV trung bình (train)": cv_table.set_index("mô hình").loc[CHOSEN_NAME, METRICS] if CHOSEN_FORM == "mặc định" else np.nan})
+                   "CV trung bình (train)": cv_table.set_index("mô hình").loc[CHOSEN_NAME, METRICS] if CHOSEN_FORM == "mặc định" else pd.Series({m: tuned_row[m] for m in METRICS})})
 ci.round(4)
 ```
 
@@ -744,7 +818,7 @@ mine = {
 agent_claims = {k: None for k in mine}            # điền số tác tử báo vào đây, ví dụ agent_claims["Tỷ lệ Left (train)"] = 0.475
 check = pd.DataFrame({"mình tính": mine, "tác tử báo": agent_claims})
 check["lệch"] = (check["tác tử báo"].astype(float) - check["mình tính"]).round(4)
-check["khớp (|lệch| <= 0,005)"] = check["lệch"].abs() <= 0.005
+check["khớp (|lệch| <= 0,005)"] = np.where(check["lệch"].isna(), "chưa điền", check["lệch"].abs() <= 0.005)
 check
 ```
 

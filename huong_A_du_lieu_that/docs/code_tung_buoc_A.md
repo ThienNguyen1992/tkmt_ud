@@ -1,6 +1,6 @@
 # Code từng bước, Plan A (dữ liệu thật)
 
-Hướng dẫn tự gõ lại đồ án **Plan A** (dữ liệu thật: Saudi Employee Attrition) từ đầu đến cuối, chia thành các đoạn code nhỏ. Nội dung khớp với `MSSV_DoAn.ipynb`; chạy xong sẽ ra đúng các con số trong báo cáo (F1 test 0,656; AUC 0,819).
+Hướng dẫn tự gõ lại đồ án **Plan A** (dữ liệu thật: Saudi Employee Attrition) từ đầu đến cuối, chia thành các đoạn code nhỏ. Nội dung khớp với `MSSV_DoAn.ipynb` (Bước 39 và 40, Bước 50 và 51 để chung một ô vì vẽ chung một hình); chạy xong sẽ ra đúng các con số trong báo cáo (F1 test 0,656; AUC 0,819).
 
 **Chuẩn bị:** chạy từ thư mục `huong_A_du_lieu_that/`; cần tệp `data/saudi_attrition_raw.csv`.
 
@@ -149,7 +149,7 @@ ORDINAL_CATEGORIES = {'Age': ['21 to 30', '31 to 40', '41 to 50', '51 to 60'],
                       'From 16 to 20 years',
                       'From 21 to 25 years',
                       'From 26 to 30 years',
-# ... (31 dòng nữa: chép từ ô 4 của MSSV_DoAn.ipynb hoặc từ notebook đi kèm)
+# ... (31 dòng nữa: chép từ ô code thứ 3 của MSSV_DoAn.ipynb (ô chứa dòng `ORDINAL_CATEGORIES = {'Age': ['21 to 30'`) hoặc từ notebook đi kèm)
 ```
 
 > **Cần để ý:** Đoạn dài 39 dòng, chỉ cần hiểu ý; chép nguyên từ notebook.
@@ -190,19 +190,30 @@ COLUMN_SPECS = {'ID': {'q': '—',
         'known_at_pred': 'Có, nhưng chỉ là mã phiếu'},
  'Attrition': {'q': 'Q1',
                'meaning': 'Đã từng rời một tổ chức trước công việc hiện tại chưa (NHÃN)',
-# ... (169 dòng nữa: chép từ ô 5 của MSSV_DoAn.ipynb hoặc từ notebook đi kèm)
+# ... (169 dòng nữa: chép từ ô code thứ 4 của MSSV_DoAn.ipynb (ô chứa dòng `# Bảng mô tả 35 cột: câu hỏi khảo sát, ý`) hoặc từ notebook đi kèm)
 ```
 
 > **Cần để ý:** Đoạn rất dài (177 dòng) toàn là dữ liệu mô tả, không có logic. Khi theo dõi, chép nguyên từ notebook rồi chạy.
 
 ### Bước 10. Hiển thị bảng mô tả cột
 
-Biến từ điển `COLUMN_SPECS` thành một bảng pandas để xem và nộp.
+Biến từ điển `COLUMN_SPECS` thành một bảng pandas để xem và nộp. Hàm `levels_text` viết gọn các giá trị của từng cột để bảng có thêm cột 'Các giá trị'.
 
 ```python
-inventory = pd.DataFrame([{'Cột': c, 'Câu hỏi': s['q'], 'Ý nghĩa': s['meaning'], 'Đơn vị': s['unit'],
-                           'Loại biến': s['var_type'], 'Biết lúc dự đoán?': s['known_at_pred']} for c, s in COLUMN_SPECS.items()])
-inventory
+def levels_text(c):
+    """Các giá trị của một cột, viết gọn để đọc trong bảng (dấu < là thứ tự từ thấp đến cao)."""
+    if c in ORDINAL_CATEGORIES:
+        v = ORDINAL_CATEGORIES[c]
+        return ' < '.join(v) if len(v) <= 4 else f'{v[0]} < ... < {v[-1]} ({len(v)} mức)'
+    if c in [ID_COL] + NUMERIC_COLS:
+        return f'{df[c].min()} đến {df[c].max()}'
+    v = df[c].map(lambda s: ' '.join(s.split())).value_counts().index      # gộp các cách viết chỉ khác khoảng trắng
+    return ' / '.join(sorted(v)) if len(v) <= 4 else f'{len(v)} mức, ví dụ: ' + ', '.join(v[:3])
+
+inventory = pd.DataFrame([{'Cột': c, 'Câu hỏi': s['q'], 'Ý nghĩa': s['meaning'], 'Đơn vị': s['unit'], 'Loại biến': s['var_type'],
+                           'Các giá trị': levels_text(c), 'Biết lúc dự đoán?': s['known_at_pred']} for c, s in COLUMN_SPECS.items()])
+with pd.option_context('display.max_colwidth', None):
+    display(inventory)
 ```
 
 > **Cần để ý:** Cột 'Biết lúc dự đoán?' trả lời câu hỏi của đề: cột nào có sau khi biết kết quả (phải loại).
@@ -286,15 +297,18 @@ def clean(d):
 
 ### Bước 16. Làm sạch train và test, lập bảng trước–sau
 
-Áp `clean` cho cả hai tập, rồi đếm số dòng, số ô còn khoảng trắng thừa, số dòng trùng, tổng số mức của cột chữ, trước và sau.
+Áp `clean` cho cả hai tập, in kiểu dữ liệu của các cột, rồi đếm số dòng, số ô thiếu, số ô còn khoảng trắng thừa, số dòng trùng, tổng số mức của cột chữ, trước và sau.
 
 ```python
 train, test = clean(train_raw), clean(test_raw)
 
 text_cols = [c for c in train_raw.columns if is_text(train_raw[c])]
+print("Kiểu dữ liệu:", len(text_cols), "cột chữ | cột số:", [c for c in train_raw.columns if c not in text_cols])
+n_missing = lambda d: int(d.isna().sum().sum() + sum((d[c].map(normalize_text) == "").sum() for c in text_cols))
 dirty = lambda d: int(sum((d[c] != d[c].map(normalize_text)).sum() for c in text_cols))
 summary = pd.DataFrame([
     ("Số dòng", len(train_raw), len(train)),
+    ("Ô thiếu (trống hoặc chỉ có dấu cách)", n_missing(train_raw), n_missing(train)),
     ("Ô có khoảng trắng thừa", dirty(train_raw), dirty(train)),
     ("Dòng trùng (bỏ ID)", int(train_raw.drop(columns=ID_COL).duplicated().sum()), int(train.drop(columns=ID_COL).duplicated().sum())),
     ("Tổng số mức của các cột chữ", sum(train_raw[c].nunique() for c in text_cols), sum(train[c].nunique() for c in text_cols)),
@@ -354,9 +368,9 @@ print("Allowances:", s.describe().round(3).to_dict(), "| ngoại lệ theo IQR:"
 
 > **Cần để ý:** Kết quả: 0 ngoại lệ, vì `Allowances` chỉ nhận giá trị 0 đến 4.
 
-### Bước 20. Bảng viết tắt nhãn cho biểu đồ
+### Bước 20. Bảng rút gọn và gộp mức thưa (`SHORT`)
 
-`SHORT` rút gọn các mức dài ('Less than 5000 SAR' thành '<5k') để nhãn trục không chồng chữ.
+`SHORT` rút gọn nhãn dài và gộp các mức rất thưa của 4 cột thứ bậc (lương từ 16k trở lên gộp thành '16k+', kinh nghiệm từ 11 năm gộp thành '11+', tuổi 41 trở lên gộp thành '41+', ...).
 
 ```python
 SHORT = {'Less than 5000 SAR': '<5k',
@@ -383,11 +397,11 @@ SHORT = {'Less than 5000 SAR': '<5k',
  'From 7 training programs to more': '7+'}      # gộp nhãn mức rất thưa chỉ để hiển thị và kiểm định
 ```
 
-> **Cần để ý:** Chỉ phục vụ trình bày; không ảnh hưởng mô hình.
+> **Cần để ý:** Chỉ dùng để hiển thị và để bảng chéo của kiểm định chi bình phương đủ dày. Không đưa vào mô hình: mô hình vẫn dùng đủ các mức gốc.
 
-### Bước 21. Khoảng tin cậy Wilson cho tỷ lệ
+### Bước 21. Danh sách cột thưa và khoảng tin cậy Wilson
 
-Với nhóm nhỏ (n từ vài chục), khoảng tin cậy thông thường (Wald) sai nhiều; Wilson ổn định hơn khi n nhỏ hoặc tỷ lệ sát 0 hay 1.
+`SPARSE_ORDINAL_COLS` là 4 cột thứ bậc cần gộp mức khi kiểm định (dùng `SHORT` ở trên). Hàm `wilson_ci` tính khoảng tin cậy Wilson cho tỷ lệ. Với nhóm nhỏ (n từ vài chục), khoảng tin cậy thông thường (Wald) sai nhiều; Wilson ổn định hơn khi n nhỏ hoặc tỷ lệ sát 0 hay 1.
 
 ```python
 SPARSE_ORDINAL_COLS = ["MonthlySalary", "Years_experience_lastorganization", "Years_Experience", "Age"]
@@ -437,11 +451,14 @@ def rate_table(col, group=None):
 
 ### Bước 24. Phân phối nhãn trên train
 
-Tỷ lệ Yes chung và 'mốc ngây thơ' (luôn đoán No).
+Tỷ lệ Yes chung và 'mốc ngây thơ' (luôn đoán No), rồi bảng tóm tắt 32 đặc trưng: loại biến, số mức, mức nhiều người chọn nhất.
 
 ```python
 overall = y_train_yes.mean()
 print(f"Tỷ lệ Yes trên train: {overall:.1%} ({y_train_yes.sum()}/{len(train)}); mốc ngây thơ 'luôn đoán No': {1-overall:.1%}")
+shares = {c: train[c].value_counts(normalize=True) for c in COLUMN_SPECS if c in FEATURE_COLS}
+pd.DataFrame([{"Đặc trưng": c, "Ý nghĩa": COLUMN_SPECS[c]["meaning"], "Loại biến": COLUMN_SPECS[c]["var_type"], "Số mức": len(v),
+               "Mức nhiều người chọn nhất": v.index[0], "Tỷ lệ": f"{v.iloc[0]:.0%}"} for c, v in shares.items()])
 ```
 
 > **Cần để ý:** Mong đợi: Yes 43,3% (412/952), mốc ngây thơ 56,7%. Nhãn khá cân bằng. Mọi mô hình phải thắng mốc này.
@@ -457,7 +474,7 @@ def rate_panel(ax, col, title, group=None, rotate=0):
     ax.bar(x, t["rate"], color=NAVY, zorder=2)
     ax.errorbar(x, t["rate"], yerr=[t["rate"] - t["ci_lo"], t["ci_hi"] - t["rate"]], fmt="none", ecolor="black", capsize=3, zorder=3)
     for xi, (r, hi_, n) in enumerate(zip(t["rate"], t["ci_hi"], t["n"])):
-        ax.text(xi, hi_ + 0.02, f"{r:.0%}\nn={int(n)}", ha="center", va="bottom", fontsize=8)
+        ax.text(xi, hi_ + 0.02, f"{r:.0%}\nn={int(n)}", ha="center", va="bottom", fontsize=8, zorder=4, bbox={"fc": "white", "ec": "none", "pad": .5})
     ax.axhline(overall, color=ORANGE, ls="--", lw=1)
     ax.set_xticks(x, [str(i).replace("From ", "").replace(" training programs", "") for i in t.index], rotation=rotate, fontsize=8.5)
     ax.set_ylim(0, 1.05); ax.set_title(title, loc="left", fontsize=10, fontweight="bold"); ax.grid(axis="y", alpha=.2, zorder=0)
@@ -488,7 +505,7 @@ fig.tight_layout(rect=(0, 0.03, 1, 0.92)); plt.show()
 
 ### Bước 27. Hàm bảng liên hệ đặc trưng–nhãn
 
-Với mỗi đặc trưng: kiểm định chi bình phương, độ mạnh Cramér V, rồi hiệu chỉnh Benjamini–Hochberg vì làm 32 phép kiểm định.
+Với mỗi đặc trưng: kiểm định chi bình phương, độ mạnh Cramér V, rồi hiệu chỉnh Benjamini–Hochberg vì làm 32 phép kiểm định. Trước khi kiểm định, các mức hiếm (dưới 20 phiếu) của 3 cột tự gõ được gộp thành 'other' và 4 cột thưa được gộp theo `SHORT`, để bảng chéo không quá thưa.
 
 ```python
 def association_table(d):
@@ -641,7 +658,7 @@ def make_pipeline(model, features):
 
 ### Bước 36. Các độ đo và tách X, y của train
 
-Độ đo chính F1 của lớp Yes, kèm recall, precision, ROC-AUC, accuracy. Lấy `X_train`, `y_train`.
+Độ đo chính F1 của lớp Yes, kèm recall, precision, ROC-AUC, accuracy. Lấy `X_train`, `y_train`. In thêm F1 của mốc luôn đoán Yes.
 
 ```python
 SCORING = {"f1": make_scorer(f1_score, zero_division=0), "recall": make_scorer(recall_score, zero_division=0),
@@ -651,9 +668,10 @@ COMPLEXITY = {"Hồi quy logistic": 0, "Boosting (HGB)": 1, "Rừng ngẫu nhiê
 
 X_train, y_train = train[FEATURE_COLS].copy(), train[TARGET].map(TARGET_MAPPING).astype(int)
 print("X_train:", X_train.shape, "| số cột sau tiền xử lý (bộ chính):", make_preprocessor(FEATS).fit(X_train[FEATS], y_train).transform(X_train[FEATS]).shape[1])
+print("Mốc F1 nếu luôn đoán Yes (trên train):", round(f1_score(y_train, np.ones(len(y_train), int)), 3))
 ```
 
-> **Cần để ý:** Vì sao F1: accuracy dễ gây hiểu lầm (luôn đoán No đã được 56,7%); bỏ sót người Yes thường tốn kém hơn nhưng chỉ nhìn recall thì 'đoán Yes cho tất cả' được 100%.
+> **Cần để ý:** Vì sao F1: accuracy dễ gây hiểu lầm (luôn đoán No đã được 56,7%); bỏ sót người Yes thường tốn kém hơn nhưng chỉ nhìn recall thì 'đoán Yes cho tất cả' được 100%. Luôn đoán Yes đã được F1 0,604 trên train, nên F1 của mô hình phải so với mốc này chứ không phải với 0.
 
 ### Bước 37. Hàm tóm tắt kết quả kiểm tra chéo
 
@@ -688,9 +706,11 @@ show[["bộ đặc trưng", "mô hình", *METRICS, "thời gian fit (s)"]].round
 
 > **Cần để ý:** Mong đợi (bộ chính): F1 logistic 0,703, rừng 0,737, boosting 0,731, ngây thơ 0.
 
-### Bước 39. Biểu đồ so sánh mô hình
+### Bước 39 và 40. Biểu đồ so sánh mô hình; Biểu đồ: Q7 làm điểm tăng giả tạo
 
 Hai ô: F1 và ROC-AUC của từng mô hình, kèm thanh sai số.
+
+So bộ có Q7 với bộ chính. `assert` Q7 làm F1 tăng ở mọi mô hình, rồi ghi con số vào tiêu đề.
 
 ```python
 SHORT_NAMES = {"Ngây thơ (luôn đoán No)": "Ngây thơ:\nluôn đoán No", "Ngây thơ (đoán ngẫu nhiên theo tỷ lệ)": "Ngây thơ:\nđoán ngẫu nhiên",
@@ -707,15 +727,6 @@ for ax, metric, title in zip(axes, ["f1", "roc_auc"], ["F1 (lớp Yes)", "ROC-AU
     ax.set_xticks(np.arange(len(models_order)), [SHORT_NAMES[m] for m in models_order], fontsize=8.5)
     ax.set_ylim(0, 1.05); ax.set_title(title, loc="left", fontweight="bold"); ax.grid(axis="y", alpha=.25, zorder=0)
 axes[0].legend(fontsize=8.5, loc="upper left")
-```
-
-> **Cần để ý:** Rừng ngẫu nhiên và boosting sát nhau; logistic thấp hơn.
-
-### Bước 40. Biểu đồ: Q7 làm điểm tăng giả tạo
-
-So bộ có Q7 với bộ chính. `assert` Q7 làm F1 tăng ở mọi mô hình, rồi ghi con số vào tiêu đề.
-
-```python
 real = list(COMPLEXITY)
 f1_of = lambda fs: cv_table[(cv_table["bộ đặc trưng"] == fs) & cv_table["mô hình"].isin(real)].set_index("mô hình")["f1"].loc[real]
 gain = f1_of("có Q7 (rò rỉ)") - f1_of(PRIMARY)
@@ -726,7 +737,7 @@ fig.text(.01, .005, f"CV {CV_SPLITS} fold × {CV_REPEATS} lần trên train (n={
 fig.tight_layout(rect=(0, .03, 1, .93)); plt.show()
 ```
 
-> **Cần để ý:** Chứng minh bằng số rằng bỏ Q7 là đúng.
+> **Cần để ý:** Rừng ngẫu nhiên và boosting sát nhau; logistic thấp hơn. Chứng minh bằng số rằng bỏ Q7 là đúng.
 
 ### Bước 41. Kiểm tra xáo trộn nhãn
 
@@ -868,13 +879,16 @@ def metrics_of(yt, yp, pr):
 
 > **Cần để ý:** Dùng lại ở Phần 4.
 
-### Bước 50. Bảng kết quả test và ma trận nhầm lẫn
+### Bước 50 và 51. Bảng kết quả test và ma trận nhầm lẫn; Đặt tiêu đề và hiển thị hình kết quả test
 
-In kết quả test và ma trận nhầm lẫn, rồi vẽ ma trận và đường ROC.
+In kết quả test cạnh hai mốc ngây thơ (luôn đoán No, luôn đoán Yes) và ma trận nhầm lẫn, rồi vẽ ma trận và đường ROC.
+
+Ghi kích thước tập test và tên mô hình vào tiêu đề chung của hình (ma trận nhầm lẫn và đường ROC dựng ở bước trước) rồi hiển thị.
 
 ```python
 test_table = pd.DataFrame({"Mô hình đã chọn": metrics_of(y_test, pred, prob),
-                           "Ngây thơ (luôn đoán No)": metrics_of(y_test, naive.predict(X_test[FEATS]), naive.predict_proba(X_test[FEATS])[:, 1])}).T
+                           "Ngây thơ (luôn đoán No)": metrics_of(y_test, naive.predict(X_test[FEATS]), naive.predict_proba(X_test[FEATS])[:, 1]),
+                           "Ngây thơ (luôn đoán Yes)": metrics_of(y_test, np.ones(len(y_test), int), np.ones(len(y_test)))}).T
 display(test_table.round(4))
 cm = pd.DataFrame(confusion_matrix(y_test, pred), index=["Thực tế No", "Thực tế Yes"], columns=["Đoán No", "Đoán Yes"]); display(cm)
 gap_cv = test_table.loc["Mô hình đã chọn", "f1"] - cv_f1
@@ -887,20 +901,11 @@ RocCurveDisplay.from_estimator(final_model, X_test[FEATS], y_test, ax=axes[1], n
 axes[1].plot([0, 1], [0, 1], "--", color=ORANGE, label="Đoán ngẫu nhiên"); axes[1].legend(loc="lower right", fontsize=9)
 axes[1].set_title("Đường ROC", loc="left", fontsize=10.5, fontweight="bold")
 axes[1].set_xlabel("Tỷ lệ dương tính giả (đoán Yes nhưng thực tế No)"); axes[1].set_ylabel("Tỷ lệ dương tính thật (recall)")
-```
-
-> **Cần để ý:** Mong đợi F1 0,656, recall 0,612, precision 0,708, AUC 0,819, accuracy 0,724; ma trận 110/26/40/63. F1 test thấp hơn CV 0,081: giải thích ở 4.4.
-
-### Bước 51. Đặt tiêu đề và hiển thị hình kết quả test
-
-Ghi kích thước tập test và tên mô hình vào tiêu đề chung của hình (ma trận nhầm lẫn và đường ROC dựng ở bước trước) rồi hiển thị.
-
-```python
 fig.suptitle(f"Kết quả trên tập test (n={len(y_test)}, đọc đúng một lần): {CHOSEN_NAME}", x=.01, ha="left", fontsize=11.5, fontweight="bold")
 fig.tight_layout(rect=(0, 0, 1, .93)); plt.show()
 ```
 
-> **Cần để ý:** Ghi rõ 'đọc đúng một lần' ngay trên hình để người xem biết test không bị dùng để chọn mô hình.
+> **Cần để ý:** Mong đợi F1 0,656, recall 0,612, precision 0,708, AUC 0,819, accuracy 0,724; ma trận 110/26/40/63. F1 test thấp hơn CV 0,081: giải thích ở 4.4. Mốc luôn đoán Yes được F1 0,602, nên phần hơn về F1 không lớn (xem Bước 53). Ghi rõ 'đọc đúng một lần' ngay trên hình để người xem biết test không bị dùng để chọn mô hình.
 
 ## Phần 4. Kiểm chứng và giải thích
 
@@ -917,26 +922,28 @@ def metrics_prob(y, p):
 
 ### Bước 53. Bootstrap khoảng tin cậy 95% trên test
 
-Lấy mẫu có hoàn lại 239 dòng test, 2.000 lần, tính lại độ đo, lấy phân vị 2,5% và 97,5%. Có `assert` độ đo tính lại khớp bảng chính.
+Lấy mẫu có hoàn lại 239 dòng test, 2.000 lần, tính lại độ đo và phần hơn so với hai mốc ngây thơ, lấy phân vị 2,5% và 97,5%. Có `assert` độ đo tính lại khớp bảng chính.
 
 ```python
 yt = y_test.to_numpy(); assert all(abs(metrics_prob(yt, prob)[k] - test_table.loc["Mô hình đã chọn", k]) < 1e-12 for k in METRICS)
 N_BOOT = 2000; rng = np.random.default_rng(RANDOM_STATE); boots = []
 for _ in range(N_BOOT):
     idx = rng.integers(0, len(yt), len(yt))
-    m = metrics_prob(yt[idx], prob[idx]); m["accuracy_hơn_ngây_thơ"] = m["accuracy"] - (1 - yt[idx].mean()); boots.append(m)
+    m = metrics_prob(yt[idx], prob[idx]); m["accuracy_hơn_ngây_thơ"] = m["accuracy"] - (1 - yt[idx].mean())
+    m["f1_hơn_luôn_đoán_Yes"] = m["f1"] - f1_score(yt[idx], np.ones(len(idx), int)); boots.append(m)
 boots = pd.DataFrame(boots)
 point = metrics_prob(yt, prob); point["accuracy_hơn_ngây_thơ"] = point["accuracy"] - (1 - yt.mean())
+point["f1_hơn_luôn_đoán_Yes"] = point["f1"] - f1_score(yt, np.ones(len(yt), int))
 cv_ref = cv_table[(cv_table["bộ đặc trưng"] == PRIMARY) & (cv_table["mô hình"] == CHOSEN_NAME)].iloc[0]
 ci = pd.DataFrame([{"chỉ số": k, "test": v, "CI95 thấp": np.percentile(boots[k], 2.5), "CI95 cao": np.percentile(boots[k], 97.5),
                     "CV trung bình (train)": cv_ref.get(k, np.nan)} for k, v in point.items()])
 ci["CV nằm trong CI test"] = (ci["CV trung bình (train)"] >= ci["CI95 thấp"]) & (ci["CV trung bình (train)"] <= ci["CI95 cao"])
 ci["CV nằm trong CI test"] = ci["CV nằm trong CI test"].astype(object)
-ci.loc[ci["chỉ số"] == "accuracy_hơn_ngây_thơ", "CV nằm trong CI test"] = np.nan
+ci.loc[~ci["chỉ số"].isin(METRICS), "CV nằm trong CI test"] = np.nan
 display(ci.round(3))
 ```
 
-> **Cần để ý:** Mong đợi: F1 0,575 đến 0,728; AUC 0,763 đến 0,870. Bootstrap chỉ tính dao động do chọn tập test, chưa tính dao động do huấn luyện.
+> **Cần để ý:** Mong đợi: F1 0,575 đến 0,728; AUC 0,763 đến 0,870. Bootstrap chỉ tính dao động do chọn tập test, chưa tính dao động do huấn luyện. F1 hơn mốc luôn đoán Yes 0,054, nhưng khoảng tin cậy −0,033 đến 0,138 có chứa 0: chỉ nhìn F1 thì chưa chắc mô hình có ích, phải dựa vào accuracy và AUC.
 
 ### Bước 54. Biểu đồ khoảng tin cậy so với kiểm tra chéo
 
@@ -996,15 +1003,16 @@ fig.tight_layout(); plt.show()
 
 ### Bước 57. Phân tích lỗi: các ca sai nặng nhất
 
-Gắn xác suất dự đoán vào từng dòng test, lấy các ca sai có sai số lớn nhất, ghi loại lỗi (bỏ sót hay báo nhầm).
+Gắn xác suất dự đoán vào từng dòng test, lấy các ca sai có sai số lớn nhất, ghi loại lỗi (bỏ sót hay báo nhầm). Bảng có thêm Q7 để đọc lỗi, nhưng mô hình không dùng cột này.
 
 ```python
 top_feats = imp["đặc trưng"].head(6).tolist()
-show_cols = list(dict.fromkeys(top_feats + ["JobTitle", "Sector", "Years_Experience"]))
+show_cols = list(dict.fromkeys(top_feats + ["JobTitle", "Sector", "Years_Experience", LEAKY_COL]))      # Q7 chỉ để đọc lỗi, mô hình không dùng
 err = test[[ID_COL, TARGET, *show_cols]].copy(); err["xác suất Yes"] = prob; err["sai số"] = np.abs(yt - prob)
 is_wrong = (prob > 0.5) != (yt == 1)
 wrong = err[is_wrong].sort_values("sai số", ascending=False); wrong["loại lỗi"] = np.where(wrong[TARGET] == "Yes", "bỏ sót Yes", "báo nhầm Yes")
-print(f"Sai {int(is_wrong.sum())}/{len(err)} dòng: {int((wrong['loại lỗi']=='bỏ sót Yes').sum())} bỏ sót Yes, {int((wrong['loại lỗi']=='báo nhầm Yes').sum())} báo nhầm Yes")
+print(f"Sai {int(is_wrong.sum())}/{len(err)} dòng: {int((wrong['loại lỗi']=='bỏ sót Yes').sum())} bỏ sót Yes, {int((wrong['loại lỗi']=='báo nhầm Yes').sum())} báo nhầm Yes; "
+      f"{int(wrong['xác suất Yes'].between(.4, .6).sum())} ca sai có xác suất từ 0,4 đến 0,6")
 display(wrong.head(10).round(3))
 grp = err.assign(yes=(yt == 1), du_doan_yes=(prob > 0.5)).groupby("Job_Opportunities").apply(
     lambda g: pd.Series({"số dòng": len(g), "số người Yes": int(g["yes"].sum()), "recall": (g["du_doan_yes"] & g["yes"]).sum() / g["yes"].sum(),
@@ -1013,7 +1021,7 @@ display(grp.round(3))
 print("Tỷ lệ Yes ở train theo Job_Opportunities:", train.groupby("Job_Opportunities")[TARGET].apply(lambda s: round((s == "Yes").mean(), 3)).to_dict())
 ```
 
-> **Cần để ý:** Mong đợi: 66/239 sai; trong top 10 có 9 ca bỏ sót và đều có `Job_Opportunities` = No. Không suy diễn tâm lý từng người.
+> **Cần để ý:** Mong đợi: 66/239 sai, trong đó 36 ca có xác suất từ 0,4 đến 0,6; trong top 10 có 9 ca bỏ sót và đều có `Job_Opportunities` = No. Không suy diễn tâm lý từng người.
 
 ### Bước 58. Rà soát rò rỉ (a): quét từng đặc trưng một mình
 
@@ -1124,7 +1132,7 @@ seeds["rừng − boosting"] = seeds["Rừng ngẫu nhiên"] - seeds["Boosting (
 display(seeds.round(3))
 ```
 
-> **Cần để ý:** Mong đợi: rừng và boosting chênh không quá 0,006; logistic thấp hơn khoảng 0,02. Hai mô hình tương đương.
+> **Cần để ý:** Mong đợi: rừng và boosting chênh không quá 0,006; logistic thấp hơn khoảng 0,02 đến 0,03. Hai mô hình tương đương.
 
 ### Bước 65. 4.5 (b): chọn ngưỡng bằng dự đoán ngoài-fold
 
@@ -1232,12 +1240,13 @@ agent_check["lệch"] = (agent_check["mình tính lại"] - agent_check["tác t�
 
 ### Bước 71. Kết luận kiểm chứng
 
-Đánh dấu số nào khớp (|lệch| <= 0,0015), in số khớp và `assert` tất cả khớp.
+Đánh dấu số nào khớp (|lệch| <= 0,0015), in số khớp và `assert` tất cả khớp. In thêm F1 của mốc luôn đoán Yes trên tập test của tác tử.
 
 ```python
 agent_check["khớp (|lệch| ≤ 0,0015)"] = agent_check["lệch"].abs() <= 0.0015
 display(agent_check.round(4)); print(f"Khớp {int(agent_check.iloc[:, -1].sum())}/{len(agent_check)}")
+print("F1 nếu luôn đoán Yes trên tập test của tác tử:", round(2 * (fn_ + tp_) / (2 * (fn_ + tp_) + tn_ + fp_), 3))
 assert agent_check.iloc[:, -1].all()
 ```
 
-> **Cần để ý:** Mong đợi: Khớp 16/16 (xem bảng).
+> **Cần để ý:** Mong đợi: Khớp 16/16 (xem bảng). Mốc luôn đoán Yes là 0,604, tác tử được 0,679 nhưng không nhắc tới mốc này.

@@ -1,0 +1,19 @@
+Tên đề tài: Dự báo số xe đạp công cộng được thuê theo giờ ở Seoul từ thời tiết, lịch
+và nhu cầu những ngày trước bằng các mô hình học máy
+
+Câu hỏi dự đoán: Vào cuối ngày hôm nay, từ giờ và loại ngày (ngày làm việc, cuối tuần,
+ngày lễ), thời tiết và số xe đã thuê những ngày trước, có dự báo được số xe được thuê
+trong từng giờ của ngày mai không? Đây là bài toán hồi quy. Kết quả giúp bộ phận điều
+phối biết giờ nào cần nhiều xe để chuyển xe và xếp lịch bảo trì.
+
+Nguồn dữ liệu (dữ liệu thật): Seoul Bike Sharing Demand, UCI Machine Learning Repository,
+DOI 10.24432/C5F62R (https://archive.ics.uci.edu/dataset/560/seoul+bike+sharing+demand),
+giấy phép CC BY 4.0.
+Bài báo gốc: Sathishkumar V E, Jangwoo Park, Yongyun Cho, "Using data mining techniques
+for bike sharing demand prediction in metropolitan city", Computer Communications 153
+(2020), 353-366.
+
+Mô tả ngắn gọn: 8.760 dòng x 14 cột, mỗi dòng là một giờ của toàn hệ thống xe đạp công
+cộng Seoul từ 01/12/2017 đến 30/11/2018, ghép với số đo thời tiết. Nhãn là số xe được
+thuê trong giờ. Không chứa thông tin cá nhân. Đề tài giữ 73 ngày cuối làm tập kiểm tra,
+so sánh mô hình ngây thơ với các mô hình học máy bằng kiểm tra chéo theo thời gian.

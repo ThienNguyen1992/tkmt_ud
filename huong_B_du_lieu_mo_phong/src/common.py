@@ -105,7 +105,7 @@ COLUMN_SPECS: Dict[str, Dict[str, str]] = {
     },
     "Monthly Income": {
         "meaning": "Thu nhập hàng tháng của nhân viên",
-        "unit": "Tiền tệ giả lập (thường hiểu là USD/tháng)",
+        "unit": "Đô la/tháng",
         "var_type": "Định lượng liên tục/rời rạc",
         "known_at_pred": "Có",
         "values_note": "Số nguyên (1.316–16.149 trên tập train)",
@@ -147,7 +147,7 @@ COLUMN_SPECS: Dict[str, Dict[str, str]] = {
     },
     "Distance from Home": {
         "meaning": "Khoảng cách từ nhà đến nơi làm việc",
-        "unit": "Đơn vị khoảng cách giả lập (km/dặm, không ghi rõ ở nguồn)",
+        "unit": "Dặm",
         "var_type": "Định lượng rời rạc",
         "known_at_pred": "Có",
         "values_note": "Số nguyên (1–99 trên tập train)",
@@ -188,10 +188,10 @@ COLUMN_SPECS: Dict[str, Dict[str, str]] = {
         "values_note": "Small < Medium < Large",
     },
     "Company Tenure": {
-        "meaning": "Số năm hoạt động/thâm niên gắn với công ty (cần lưu ý: có giá trị tới 128, lớn hơn tuổi nhân viên)",
+        "meaning": "Tổng số năm làm trong ngành (theo nguồn; giá trị tới 128, vượt tuổi nhân viên)",
         "unit": "Năm",
         "var_type": "Định lượng rời rạc",
-        "known_at_pred": "Có (cần giải thích cẩn trọng ý nghĩa ở Phần 2)",
+        "known_at_pred": "Có",
         "values_note": "Số nguyên (2–128 trên tập train)",
     },
     "Remote Work": {
