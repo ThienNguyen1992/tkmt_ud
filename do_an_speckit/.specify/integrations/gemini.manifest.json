@@ -1,0 +1,16 @@
+{
+  "integration": "gemini",
+  "version": "1.5.1",
+  "installed_at": "2026-12-25T04:52:07.155936+00:00",
+  "files": {
+    ".gemini/commands/speckit.analyze.toml": "7d81fbb434b60dd3158b03471a7fd8236ea18cc18df15cd44addab6456952ce8",
+    ".gemini/commands/speckit.clarify.toml": "5fd8962a125ad7d9e7ae95065959ef182748368dcba842e18e5ba89ac66f5f1d",
+    ".gemini/commands/speckit.constitution.toml": "86436d9c4e9b84dd537385198ec7fa08be1a2b065ca29c97722bcbd5624f9861",
+    ".gemini/commands/speckit.implement.toml": "15f53120df24bb3b613a28f09127ab2cace15af44a3ad4302452e5f92ae9e822",
+    ".gemini/commands/speckit.converge.toml": "67f3999f1a846fb72a5eda559be3823aee3023a3ae1f371781a17426319303cc",
+    ".gemini/commands/speckit.plan.toml": "5028636e6118c3b7522a9a05a2fa9772043a4e72a0ffb1e16c1dd481b0744716",
+    ".gemini/commands/speckit.checklist.toml": "a8c06f8951ae2e6b19f8fc477cceb4f1f431b03527c4afadb1739520d81c10ce",
+    ".gemini/commands/speckit.specify.toml": "d263bf7cb7e99012474200ca6fb6f4d5b8995eab3ad7f330bb5ad78d564bc11b",
+    ".gemini/commands/speckit.tasks.toml": "49e1d592df9f02d9291329cf8635f9524ccc791da3189115147e239bdd8a1a6a"
+  }
+}

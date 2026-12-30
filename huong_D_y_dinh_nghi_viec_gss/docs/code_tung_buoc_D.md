@@ -144,13 +144,17 @@ gss.loc[m22 & (gss["wrkgovt1"] == 1) & (gss["wrkgovt2"] == 2), "wrkgovt"] = 1.0
 gss.loc[m22 & (gss["wrkgovt1"] == 2) & (gss["wrkgovt2"] == 1), "wrkgovt"] = 2.0
 
 WAVES = [2002, 2006, 2010, 2014, 2018, 2022]                       # các năm hỏi đủ cả câu nhãn và phần QWL (2024 chưa hỏi QWL)
-steps = {"Tệp gốc (1972–2024)": gss}
-steps["Các năm 2002, 2006, 2010, 2014, 2018, 2022"] = gss[gss["year"].isin(WAVES)]
-steps["Trả lời câu nhãn (mã 1, 2, 3)"] = steps["Các năm 2002, 2006, 2010, 2014, 2018, 2022"].loc[lambda d: d["trynewjb"].isin([1, 2, 3])]
-steps["Đi làm thuê (bỏ người tự kinh doanh)"] = steps["Trả lời câu nhãn (mã 1, 2, 3)"].loc[lambda d: d["wrkslf"] == 2]
-raw = steps["Đi làm thuê (bỏ người tự kinh doanh)"].reset_index(drop=True)
-display(raw.groupby(raw["year"].astype(int)).size().rename("số người đi làm thuê").to_frame().T)
-pd.DataFrame({"số dòng": {k: len(v) for k, v in steps.items()}})
+df_waves = gss.loc[gss["year"].isin(WAVES)]
+df_answered = df_waves.loc[df_waves["trynewjb"].isin([1, 2, 3])]
+raw = df_answered.loc[df_answered["wrkslf"] == 2].reset_index(drop=True)
+steps = {
+    "Tệp gốc (1972–2024)": gss,
+    "Các năm 2002, 2006, 2010, 2014, 2018, 2022": df_waves,
+    "Trả lời câu nhãn (mã 1, 2, 3)": df_answered,
+    "Đi làm thuê (bỏ người tự kinh doanh)": raw,
+}
+display(raw.groupby(raw["year"].astype(int)).size().rename("Số người đi làm thuê").to_frame().T)
+pd.DataFrame({"Số dòng": {k: len(v) for k, v in steps.items()}})
 ```
 
 > **Cần để ý:** Mong đợi: `75699 -> 17749 -> 9226 -> 8025` người đi làm thuê; từng năm là 1.536, 1.475, 1.000, 1.068, 1.249 và 1.697 người. 275 người của năm 2022 không gộp được nên `wrkgovt` để trống, pipeline sẽ điền.
@@ -259,14 +263,14 @@ Bản GSS này ghi 'không biết / từ chối / không áp dụng' bằng mã 
 spec_cols = [s[0] for s in SPEC]
 print("Kiểu dữ liệu của 48 cột:", raw_train[spec_cols].dtypes.astype(str).value_counts().to_dict())
 print("Dòng trùng (năm, mã phiếu):", int(raw_train.duplicated(["year", "id"]).sum()))
-na_tbl = pd.DataFrame([{"cột": c, "ý nghĩa": vi, "số ô thiếu (NaN)": int(raw_train[c].isna().sum()),
-                        "tỷ lệ": raw_train[c].isna().mean(), "thiếu ở năm 2022": int(raw_train.loc[raw_train["year"] == 2022, c].isna().sum())}
-                       for c, vi, _, _, _, _, _ in SPEC]).sort_values("số ô thiếu (NaN)", ascending=False)
-print("Tổng ô thiếu (NaN từ mã khuyết mở rộng Stata):", int(na_tbl["số ô thiếu (NaN)"].sum()),
-      f"= {na_tbl['số ô thiếu (NaN)'].sum() / (len(raw_train) * len(SPEC)):.2%} tổng số ô | số người thiếu ít nhất một ô:",
+na_tbl = pd.DataFrame([{"Cột": c, "Ý nghĩa": vi, "Số ô thiếu (NaN)": int(raw_train[c].isna().sum()),
+                        "Tỷ lệ": raw_train[c].isna().mean(), "Thiếu ở năm 2022": int(raw_train.loc[raw_train["year"] == 2022, c].isna().sum())}
+                       for c, vi, _, _, _, _, _ in SPEC]).sort_values("Số ô thiếu (NaN)", ascending=False)
+print("Tổng ô thiếu (NaN từ mã khuyết mở rộng Stata):", int(na_tbl["Số ô thiếu (NaN)"].sum()),
+      f"= {na_tbl['Số ô thiếu (NaN)'].sum() / (len(raw_train) * len(SPEC)):.2%} tổng số ô | số người thiếu ít nhất một ô:",
       f"{raw_train[spec_cols].isna().any(axis=1).mean():.0%}")
 print("hrs1 = 0:", int((raw_train["hrs1"] == 0).sum()), "người | yrs > age - 14:", int((raw_train["yearsjob"] > raw_train["age"] - 14).sum()))
-na_tbl.head(8).round({"tỷ lệ": 3})
+na_tbl.head(8).round({"Tỷ lệ": 3})
 ```
 
 > **Cần để ý:** Mong đợi: **3.337 ô thiếu** (1,08% số ô, rải trên 31% số người), nhiều nhất là thu nhập `realrinc` (`14,5%`). `wrkgovt` thiếu 246 ô, trong đó 220 ô là của năm 2022. Tệp cũ 1972–2014 thì khác: ô thiếu ghi bằng số `8, 9, 98, 99, 0, -1` nên `isna()` ra 0.
@@ -313,8 +317,8 @@ print("Thâm niên dài hơn (tuổi - 14):", int((X_train["yearsjob"] > X_train
 In bảng trước/sau để xác nhận không mất dữ liệu: số dòng (6.420) và số ô thiếu (3.337) không đổi, `satjob1` lớn nhất là 4, `hrs1` nhỏ nhất là 0, `age` lớn nhất là 89.
 
 ```python
-pd.DataFrame({"trước": [len(raw_train), int(raw_train[[s[0] for s in SPEC]].isna().sum().sum()), raw_train["satjob1"].max(), raw_train["hrs1"].min(), raw_train["age"].max()],
-              "sau": [len(X_train), int(X_train.isna().sum().sum()), X_train["satjob1"].max(), X_train["hrs1"].min(), X_train["age"].max()]},
+pd.DataFrame({"Trước": [len(raw_train), int(raw_train[[s[0] for s in SPEC]].isna().sum().sum()), raw_train["satjob1"].max(), raw_train["hrs1"].min(), raw_train["age"].max()],
+              "Sau": [len(X_train), int(X_train.isna().sum().sum()), X_train["satjob1"].max(), X_train["hrs1"].min(), X_train["age"].max()]},
              index=["Số dòng (train)", "Ô thiếu (NaN)", "satjob1 lớn nhất", "hrs1 nhỏ nhất", "age lớn nhất"])
 ```
 
@@ -384,9 +388,9 @@ for c in FEELS:
     if c != "satjob1":
         lo, hi = X_train[c].min(), X_train[c].max()
         ends.append((LABEL_VI[c], y_train[X_train[c] == lo].mean(), y_train[X_train[c] == hi].mean(), int((X_train[c] == lo).sum()), int((X_train[c] == hi).sum())))
-ends = pd.DataFrame(ends, columns=["câu hỏi", "mức thấp nhất", "mức cao nhất", "n thấp", "n cao"]).set_index("câu hỏi")
-ends["chênh"] = ends["mức cao nhất"] - ends["mức thấp nhất"]
-top = ends.loc[ends["chênh"].abs().sort_values().index[-14:]]
+ends = pd.DataFrame(ends, columns=["Câu hỏi", "Mức thấp nhất", "Mức cao nhất", "n thấp", "n cao"]).set_index("Câu hỏi")
+ends["Chênh"] = ends["Mức cao nhất"] - ends["Mức thấp nhất"]
+top = ends.loc[ends["Chênh"].abs().sort_values().index[-14:]]
 ```
 
 > **Cần để ý:** Phải in kèm cỡ mẫu `n thấp`, `n cao` để tránh kết luận vội ở những đầu mút có quá ít người.
@@ -397,8 +401,8 @@ Vẽ biểu đồ dumbbell thể hiện khoảng cách từ nhóm chấm thấp 
 
 ```python
 fig, ax = plt.subplots(figsize=(9.5, 5.2)); pos = np.arange(len(top))
-ax.hlines(pos, top["mức thấp nhất"], top["mức cao nhất"], color="#c9c8c3", lw=2, zorder=1)
-ax.scatter(top["mức thấp nhất"], pos, color=ORANGE, s=60, zorder=2, label="Người chọn mức thấp nhất của thang"); ax.scatter(top["mức cao nhất"], pos, color=BLUE, s=60, zorder=2, label="Người chọn mức cao nhất")
+ax.hlines(pos, top["Mức thấp nhất"], top["Mức cao nhất"], color="#c9c8c3", lw=2, zorder=1)
+ax.scatter(top["Mức thấp nhất"], pos, color=ORANGE, s=60, zorder=2, label="Người chọn mức thấp nhất của thang"); ax.scatter(top["Mức cao nhất"], pos, color=BLUE, s=60, zorder=2, label="Người chọn mức cao nhất")
 ax.axvline(y_train.mean(), color="#444", lw=1, ls="--"); ax.set_yticks(pos, top.index)
 ax.set(title="14 câu hỏi có chênh lệch lớn nhất (train)", xlabel="tỷ lệ có ý định đổi việc", xlim=(0, 1)); ax.grid(axis="y", visible=False)
 ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(.4, -.11), ncol=2); fig.tight_layout(); plt.show()
@@ -431,11 +435,11 @@ print("Tương quan Spearman: tuổi - thâm niên", round(X_train["age"].corr(X
 
 ### Bước 20. Ngưỡng chi phí, ba bộ đặc trưng và StratifiedKFold
 
-Giả định bỏ sót người sắp nghỉ đắt gấp 2 lần báo nhầm ⇒ ngưỡng tối ưu lý thuyết `1 / (1 + 2) = 1/3` (không dò trên dữ liệu). Thiết lập 3 bộ đặc trưng (`FACTS`, `FEELS`, cả hai) và CV 5 fold phân tầng.
+Giả định bỏ sót người có ý định nghỉ đắt gấp 2 lần báo nhầm ⇒ ngưỡng tối ưu lý thuyết `1 / (1 + 2) = 1/3` (không dò trên dữ liệu). Thiết lập 3 bộ đặc trưng (`FACTS`, `FEELS`, cả hai) và CV 5 fold phân tầng.
 
 ```python
 THRESHOLD = 1 / 3
-SETS = {"đặc điểm công việc": FACTS, "hài lòng, cảm nhận": FEELS, "cả hai": FACTS + FEELS}
+SETS = {"Đặc điểm công việc": FACTS, "Hài lòng, cảm nhận": FEELS, "Cả hai": FACTS + FEELS}
 cv = StratifiedKFold(5, shuffle=True, random_state=RANDOM_STATE)
 ```
 
@@ -481,7 +485,7 @@ for fs, feats in SETS.items():
     for name, model in MODELS.items():
         candidates[(name, fs)] = (make_pipeline(model, feats), feats)
 cv_res = {k: cv_eval(*v) for k, v in candidates.items()}
-cv_table = pd.DataFrame([{"mô hình": k[0], "đặc trưng": k[1], **r.mean(), "AUC_std": r["AUC"].std()} for k, r in cv_res.items()])
+cv_table = pd.DataFrame([{"Mô hình": k[0], "Đặc trưng": k[1], **r.mean(), "AUC_std": r["AUC"].std()} for k, r in cv_res.items()])
 print("Độ chính xác khi luôn đoán lớp đông nhất:", round(1 - y_train.mean(), 3), "| các cột còn lại tính ở ngưỡng 1/3")
 cv_table.round(3)
 ```
@@ -493,12 +497,12 @@ cv_table.round(3)
 Bỏ mốc đoán bừa (0,5) rồi vẽ chấm kèm thanh sai số ± 1 độ lệch chuẩn giữa 5 fold.
 
 ```python
-s = cv_table[cv_table["mô hình"] != "Ngây thơ: lớp đông nhất"].sort_values("AUC")
+s = cv_table[cv_table["Mô hình"] != "Ngây thơ: lớp đông nhất"].sort_values("AUC")
 fig, ax = plt.subplots(figsize=(9.5, 4.2))
 ax.errorbar(s["AUC"], np.arange(len(s)), xerr=s["AUC_std"], fmt="none", ecolor="#8a8984", capsize=3, lw=1.5, zorder=1)
-ax.scatter(s["AUC"], np.arange(len(s)), s=70, color=[GRAY if f == "–" else BLUE for f in s["đặc trưng"]], zorder=2)
+ax.scatter(s["AUC"], np.arange(len(s)), s=70, color=[GRAY if f == "–" else BLUE for f in s["Đặc trưng"]], zorder=2)
 for i, (v, sd) in enumerate(zip(s["AUC"], s["AUC_std"])): ax.text(v + sd + .004, i, f"{v:.3f}", va="center", fontsize=9)
-ax.set_yticks(np.arange(len(s)), [m if f == "–" else f"{m} ({f})" for m, f in zip(s["mô hình"], s["đặc trưng"])])
+ax.set_yticks(np.arange(len(s)), [m if f == "–" else f"{m} ({f})" for m, f in zip(s["Mô hình"], s["Đặc trưng"])])
 ax.set(title="AUC kiểm tra chéo (vạch: ± 1 độ lệch chuẩn giữa 5 fold; đoán bừa = 0,5)", xlabel="AUC", xlim=(.6, .85)); ax.grid(axis="y", visible=False)
 fig.tight_layout(); plt.show()
 ```
@@ -507,10 +511,10 @@ fig.tight_layout(); plt.show()
 
 ### Bước 24. Tinh chỉnh siêu tham số Logistic và Boosting
 
-Dùng `RandomizedSearchCV` tối ưu `roc_auc` trên bộ `cả hai` (48 cột): 15 giá trị `C` cho Logistic và 25 tổ hợp cho Boosting.
+Dùng `RandomizedSearchCV` tối ưu `roc_auc` trên bộ `Cả hai` (48 cột): 15 giá trị `C` cho Logistic và 25 tổ hợp cho Boosting.
 
 ```python
-ALL = SETS["cả hai"]
+ALL = SETS["Cả hai"]
 searches = {
     "Logistic": RandomizedSearchCV(make_pipeline(LogisticRegression(max_iter=2000), ALL), {"model__C": loguniform(1e-3, 10)}, n_iter=15, scoring="roc_auc", cv=cv, random_state=RANDOM_STATE, n_jobs=4),
     "Boosting": RandomizedSearchCV(make_pipeline(HistGradientBoostingClassifier(random_state=RANDOM_STATE), ALL),
@@ -528,13 +532,15 @@ Chạy lần lượt hai `RandomizedSearchCV`, thêm vào `candidates` / `cv_res
 rows = []
 for name, sr in searches.items():
     sr.fit(X_train[ALL], y_train)
-    key = (name + " (tinh chỉnh)", "cả hai"); candidates[key] = (sr.best_estimator_, ALL); cv_res[key] = cv_eval(sr.best_estimator_, ALL)
-    rows.append({"mô hình": name, "AUC mặc định": cv_res[(name, "cả hai")]["AUC"].mean(), "AUC tinh chỉnh": cv_res[key]["AUC"].mean(),
-                 "siêu tham số": {k.replace("model__", ""): (round(float(v), 4) if isinstance(v, float) else int(v)) for k, v in sr.best_params_.items()}})
+    key = (name + " (tinh chỉnh)", "Cả hai")
+    best_est = sr.best_estimator_; assert isinstance(best_est, Pipeline)
+    candidates[key] = (best_est, ALL); cv_res[key] = cv_eval(best_est, ALL)
+    rows.append({"Mô hình": name, "AUC mặc định": cv_res[(name, "Cả hai")]["AUC"].mean(), "AUC tinh chỉnh": cv_res[key]["AUC"].mean(),
+                 "Siêu tham số": {k.replace("model__", ""): (round(float(v), 4) if isinstance(v, float) else int(v)) for k, v in sr.best_params_.items()}})
 with pd.option_context("display.max_colwidth", None): display(pd.DataFrame(rows).round(4))
 ```
 
-> **Cần để ý:** Mong đợi: cả hai đều chọn mô hình **đơn giản hơn mặc định** (`C ≈ 0,0071`; cây 13 lá thay vì 31). Boosting tinh chỉnh đạt **`0,8109`**, Logistic tinh chỉnh `0,8105`.
+> **Cần để ý:** Mong đợi: logistic chọn **phạt mạnh hơn mặc định** (`C ≈ 0,0071`); boosting chọn **học chậm với nhiều cây nhỏ** (tốc độ 0,0181, 275 cây, tối đa 13 lá; khoảng dò chỉ có 3–23 lá). Boosting tinh chỉnh đạt **`0,8109`**, Logistic tinh chỉnh `0,8105`.
 
 ### Bước 26. Chọn mô hình cuối theo quy tắc đặt trước
 
@@ -542,15 +548,21 @@ Quy tắc: tìm mô hình có AUC CV cao nhất; nếu Logistic kém nó không 
 
 ```python
 auc = {k: r["AUC"].mean() for k, r in cv_res.items()}
-best = max(auc, key=auc.get); se = cv_res[best]["AUC"].std() / np.sqrt(5)
-logit = max([k for k in auc if k[0].startswith("Logistic")], key=auc.get)
+best = max(auc, key=lambda k: auc[k]); se = cv_res[best]["AUC"].std() / np.sqrt(5)
+logit = max([k for k in auc if k[0].startswith("Logistic")], key=lambda k: auc[k])
 FINAL = logit if auc[logit] >= auc[best] - se else best
-print(f"Cao nhất: {best} AUC {auc[best]:.4f} (sai số chuẩn {se:.4f}) | logistic tốt nhất: {logit} {auc[logit]:.4f}\n=> Chọn: {FINAL}")
+fmt_k = lambda k: f"{k[0]} — bộ {k[1]}"
+gap = auc[best] - auc[logit]
+ly_do = " (chênh <= 1 sai số chuẩn nên ưu tiên mô hình đơn giản hơn)" if FINAL == logit and gap <= se and best != logit else ""
+print("1. Chọn mô hình trên tập train (kiểm tra chéo 5 fold):")
+print(f"   - AUC cao nhất:      {fmt_k(best)}: {auc[best]:.4f} (sai số chuẩn {se:.4f})")
+print(f"   - Logistic tốt nhất: {fmt_k(logit)}: {auc[logit]:.4f} (kém {gap:.4f}, tính từ số chưa làm tròn)")
+print(f"   => Chọn: {fmt_k(FINAL)}{ly_do}")
 final, FEATS = candidates[FINAL]
 final = clone(final).fit(X_train[FEATS], y_train)
 ```
 
-> **Cần để ý:** Boosting tinh chỉnh đứng đầu (`0,8109`), nhưng Logistic chỉ kém `0,0004`, nhỏ hơn 1 sai số chuẩn (`0,0062`), nên quy tắc chọn Logistic.
+> **Cần để ý:** Boosting tinh chỉnh đứng đầu (`0,8109`), nhưng Logistic chỉ kém `0,0003` (tính từ số chưa làm tròn), nhỏ hơn 1 sai số chuẩn (`0,0062`), nên quy tắc chọn Logistic.
 
 ### Bước 27. Chấm một lần trên tập test và tính chi phí/người
 
@@ -564,9 +576,10 @@ res_test = pd.DataFrame({"Mô hình chọn, ngưỡng 1/3": scores(y_test, p_tes
                          "Chỉ 1 câu hài lòng, ngưỡng 1/3": scores(y_test, p_one), "Chỉ 1 câu hài lòng, ngưỡng 0,5": scores(y_test, p_one, .5),
                          "Ngây thơ: luôn đoán không": scores(y_test, np.zeros(len(y_test)))}).T
 k_test = (p_test >= THRESHOLD).astype(int)
-cost = lambda k: (2 * ((k == 0) & (y_test == 1)).sum() + ((k == 1) & (y_test == 0)).sum()) / len(y_test)
-res_test["chi phí/người"] = [cost(k_test), cost((p_test >= .5).astype(int)), cost((p_one >= THRESHOLD).astype(int)), cost((p_one >= .5).astype(int)), cost(np.zeros(len(y_test)))]
-print("Chi phí nếu báo động tất cả:", round(cost(np.ones(len(y_test))), 3))
+cost = lambda k, y=y_test: (2 * ((k == 0) & (y == 1)).sum() + ((k == 1) & (y == 0)).sum()) / len(y)
+res_test["Chi phí/người"] = [cost(k_test), cost((p_test >= .5).astype(int)), cost((p_one >= THRESHOLD).astype(int)), cost((p_one >= .5).astype(int)), cost(np.zeros(len(y_test)))]
+print("\n2. Mốc chi phí phụ trên tập test (bỏ sót = 2, báo nhầm = 1):")
+print(f"   - Báo động tất cả mọi người: {cost(np.ones(len(y_test))):.3f}/người (để so với cột 'Chi phí/người' ở bảng dưới)")
 res_test.round(3)
 ```
 
@@ -582,13 +595,21 @@ cm = confusion_matrix(y_test, k_test); share = cm / cm.sum(1, keepdims=True)
 axes[0].imshow(share, cmap="Blues", vmin=0, vmax=1.2); axes[0].grid(False)
 for i in range(2):
     for j in range(2): axes[0].text(j, i, f"{cm[i, j]}\n({share[i, j]:.0%})", ha="center", va="center", fontsize=12, color="white" if share[i, j] > .65 else "#222")
-axes[0].set(title="Ma trận nhầm lẫn (test, ngưỡng 1/3)", xticks=[0, 1], yticks=[0, 1], xticklabels=["đoán: không", "đoán: có"], yticklabels=["thật: không", "thật: có"])
+axes[0].set(title="Ma trận nhầm lẫn (test, ngưỡng 1/3)", xticks=[0, 1], yticks=[0, 1], xticklabels=["Đoán: không", "Đoán: có"], yticklabels=["Thật: không", "Thật: có"])
 obs, pred = calibration_curve(y_test, p_test, n_bins=8, strategy="quantile")
 axes[1].plot([0, 1], [0, 1], color="#444", lw=1, ls="--"); axes[1].plot(pred, obs, color=BLUE, lw=2, marker="o", ms=7)
-axes[1].set(title="Xác suất dự đoán có đúng nghĩa không? (test)", xlabel="xác suất mô hình đưa ra", ylabel="tỷ lệ thật sự có ý định", xlim=(0, 1), ylim=(0, 1))
+axes[1].set(title="Độ khớp giữa xác suất dự đoán và tỷ lệ thật (test)", xlabel="Xác suất mô hình đưa ra", ylabel="Tỷ lệ thật sự có ý định", xlim=(0, 1), ylim=(0, 1))
 fig.tight_layout(); plt.show()
-print("Xác suất trung bình theo câu trả lời gốc (test):")
-pd.Series(p_test, index=y_test.index).groupby(raw.loc[idx_test, "trynewjb"].map({1: "1. Rất có thể", 2: "2. Có thể", 3: "3. Không hề"})).agg(["mean", "size"]).round(2).T
+print("Kiểm tra xác suất mô hình đưa ra theo 3 mức trả lời gốc (trên tập test):")
+print('(Kỳ vọng: "Rất có thể" > "Có thể" > "Không hề" — dù mô hình chỉ học nhãn 0/1)')
+g = pd.Series(p_test, index=y_test.index).groupby(
+    raw.loc[idx_test, "trynewjb"].map({1: "1. Rất có thể", 2: "2. Có thể", 3: "3. Không hề"})
+).agg(["mean", "size"])
+pd.DataFrame({
+    "Câu trả lời gốc": g.index,
+    "Xác suất dự đoán trung bình": g["mean"].round(2),
+    "Số người": g["size"].astype(int),
+}).reset_index(drop=True)
 ```
 
 > **Cần để ý:** Xác suất trung bình đúng thứ tự: `0,62` (*rất có thể*) > `0,51` (*có thể*) > `0,31` (*không hề*), dù mô hình chỉ học 2 lớp.
@@ -597,18 +618,18 @@ pd.Series(p_test, index=y_test.index).groupby(raw.loc[idx_test, "trynewjb"].map(
 
 ### Bước 29. Bootstrap 2.000 lần trên tập test
 
-Lấy mẫu lại từng người (2.000 lần) và so mô hình đã chọn với mốc 1 câu hỏi trên **cùng** các mẫu lấy lại để có khoảng tin cậy của chênh lệch AUC.
+Lấy mẫu lại từng người (2.000 lần) và so mô hình đã chọn với mốc 1 câu hỏi trên **cùng** các mẫu lấy lại để có khoảng tin cậy của chênh lệch AUC. Chi phí/người cũng được tính lại ở mỗi lần rút.
 
 ```python
 rng = np.random.default_rng(RANDOM_STATE); t = y_test.to_numpy(); boot = []
 for _ in range(2000):
     i = rng.integers(0, len(t), len(t)); a, b = scores(t[i], p_test[i]), scores(t[i], p_one[i])
-    boot.append({**a, "AUC hơn mốc 1 câu hài lòng": a["AUC"] - b["AUC"]})
-boot = pd.DataFrame(boot); point = {**scores(t, p_test), "AUC hơn mốc 1 câu hài lòng": roc_auc_score(t, p_test) - roc_auc_score(t, p_one)}
-pd.DataFrame({"ước lượng": point, "cận dưới 95%": boot.quantile(.025), "cận trên 95%": boot.quantile(.975)}).loc[list(point)].round(3)
+    boot.append({**a, "Chi phí/người": cost(k_test[i], t[i]), "AUC hơn mốc 1 câu hài lòng": a["AUC"] - b["AUC"]})
+boot = pd.DataFrame(boot); point = {**scores(t, p_test), "Chi phí/người": cost(k_test), "AUC hơn mốc 1 câu hài lòng": roc_auc_score(t, p_test) - roc_auc_score(t, p_one)}
+pd.DataFrame({"Ước lượng": point, "Cận dưới 95%": boot.quantile(.025), "Cận trên 95%": boot.quantile(.975)}).loc[list(point)].round(3)
 ```
 
-> **Cần để ý:** Mong đợi: AUC `[0,771; 0,815]`; hơn mốc 1 câu hỏi **`+0,100`** (`[0,080; 0,120]`, không chứa 0).
+> **Cần để ý:** Mong đợi: AUC `[0,771; 0,815]`; chi phí/người `0,368` (`[0,338; 0,398]`); hơn mốc 1 câu hỏi **`+0,100`** (`[0,080; 0,120]`, không chứa 0).
 
 ### Bước 30. Hàm tính độ quan trọng hoán vị theo nhóm cột
 
@@ -644,7 +665,7 @@ fig.tight_layout(); plt.show()
 if hasattr(final[-1], "coef_"):
     names = [n.split("__")[1] for n in final[0].get_feature_names_out()]
     coef = pd.Series(final[-1].coef_[0], names)
-    display(pd.DataFrame({"AUC giảm": order[top], "tỷ số odds khi tăng 1 độ lệch chuẩn": np.exp(coef.reindex(top))}).iloc[::-1].rename(index=LABEL_VI).round(3))
+    display(pd.DataFrame({"AUC giảm": order[top], "Tỷ số odds khi tăng 1 độ lệch chuẩn": np.exp(coef.reindex(top))}).iloc[::-1].rename(index=LABEL_VI).round(3))
 ```
 
 > **Cần để ý:** Đứng đầu là `satjob1` (odds 0,598), `yearsjob` (0,673), `age` (0,697), `jobsecok` (0,782), `jobfind1` (1,254). Chú ý `wrktime` có odds > 1 do cộng tuyến với `overwork`.
@@ -654,7 +675,7 @@ if hasattr(final[-1], "coef_"):
 Xáo cả nhóm `FACTS` vs `FEELS`, đo AUC kiểm tra chéo nếu bỏ cột nhạy cảm `age`, và in tỷ lệ có ý định theo từng mức của `wrktime`.
 
 ```python
-g = drop_in_auc({"cả nhóm đặc điểm công việc": [c for c in FEATS if c in FACTS], "cả nhóm hài lòng, cảm nhận": [c for c in FEATS if c in FEELS]})
+g = drop_in_auc({"Cả nhóm đặc điểm công việc": [c for c in FEATS if c in FACTS], "Cả nhóm hài lòng, cảm nhận": [c for c in FEATS if c in FEELS]})
 no_age = [c for c in FEATS if c != "age"]
 print("Tỷ lệ có ý định theo mức 'đủ thời gian để làm việc', từ thấp đến cao:", y_train.groupby(X_train["wrktime"]).mean().round(2).tolist())
 print("AUC giảm khi xáo cả nhóm:", g.mean().round(3).to_dict())
@@ -665,31 +686,33 @@ print(f"AUC kiểm tra chéo: đủ cột {cv_eval(final, FEATS)['AUC'].mean():.
 
 ### Bước 33. Phân tích lỗi: 10 người mô hình sai nặng nhất
 
-Gộp nhãn thật, câu trả lời gốc, xác suất, quyết định dự đoán, năm và giới tính (`sex`, chỉ dùng để kiểm tra công bằng, không đưa vào mô hình) rồi in 10 trường hợp sai nặng nhất và tỷ lệ bỏ sót theo câu trả lời gốc.
+Gộp nhãn thật, câu trả lời gốc, xác suất, quyết định dự đoán, năm và giới tính (`sex`, chỉ dùng để kiểm tra công bằng, không đưa vào mô hình) rồi in 10 trường hợp sai nặng nhất, 5 ca báo nhầm nặng nhất và tỷ lệ bỏ sót theo câu trả lời gốc.
 
 ```python
-e = X_test.assign(thật=y_test, gốc=raw.loc[idx_test, "trynewjb"].map({1: "rất có thể", 2: "có thể", 3: "không hề"}), p=p_test, đoán=k_test, year=raw.loc[idx_test, "year"].astype(int), sex=raw.loc[idx_test, "sex"].map({1: "nam", 2: "nữ"}))
-e["sai"] = (e["p"] - e["thật"]).abs()
-display(e.sort_values("sai", ascending=False).head(10)[["thật", "gốc", "p", "age", "yearsjob", "satjob1", "proudemp", "trustman", "jobsecok", "jobfind1", "laidoff", "realrinc"]].round(2))
-print("Tỷ lệ bỏ sót theo câu trả lời gốc:", e[e["thật"] == 1].groupby("gốc")["đoán"].apply(lambda s: round((s == 0).mean(), 3)).to_dict())
+e = X_test.assign(Thật=y_test, Gốc=raw.loc[idx_test, "trynewjb"].map({1: "Rất có thể", 2: "Có thể", 3: "Không hề"}), p=p_test, Đoán=k_test, year=raw.loc[idx_test, "year"].astype(int), sex=raw.loc[idx_test, "sex"].map({1: "Nam", 2: "Nữ"}))
+e["Sai"] = (e["p"] - e["Thật"]).abs()
+view = ["Thật", "Gốc", "p", "age", "yearsjob", "satjob1", "proudemp", "trustman", "jobsecok", "jobfind1", "laidoff", "realrinc"]
+display(e.sort_values("Sai", ascending=False).head(10)[view].round(2))
+print("5 ca báo nhầm nặng nhất:"); display(e[e["Thật"] == 0].sort_values("p", ascending=False).head(5)[view].round(2))
+print("Tỷ lệ bỏ sót theo câu trả lời gốc:", e[e["Thật"] == 1].groupby("Gốc")["Đoán"].apply(lambda s: round((s == 0).mean(), 3)).to_dict())
 ```
 
-> **Cần để ý:** 9 người muốn đi dù rất hài lòng, đều từ 48 tuổi và đã làm từ 7 năm trở lên (có thể vì lý do ngoài bảng hỏi); 1 người ở lại dù không hài lòng. Người trả lời 'có thể' bị bỏ sót 20,7%, người trả lời 'rất có thể' 14,9%.
+> **Cần để ý:** 9 người muốn đi dù rất hài lòng, đều từ 48 tuổi và đã làm từ 7 năm trở lên: nhìn qua phiếu trả lời thì họ rất giống người muốn ở lại; 1 người ở lại dù không hài lòng. Cả 5 ca báo nhầm nặng nhất đều mới làm từ 3 năm trở xuống. Người trả lời 'có thể' bị bỏ sót 20,7%, người trả lời 'rất có thể' 14,9%.
 
 ### Bước 34. Phân tích lỗi theo nhóm tuổi, giới tính, hài lòng, thâm niên, năm
 
 Kiểm tra mô hình có bỏ sót hay báo nhầm lệch giữa các nhóm hay không.
 
 ```python
-e["nhóm tuổi"] = pd.cut(e["age"], [17, 29, 44, 59, 90], labels=["18–29", "30–44", "45–59", "từ 60"])
-e["hài lòng"] = e["satjob1"].map({1: "1. không hài lòng", 2: "1. không hài lòng", 3: "2. khá hài lòng", 4: "3. rất hài lòng"})
-e["thâm niên"] = pd.cut(e["yearsjob"], [0, .9, 5, 80], labels=["dưới 1 năm", "1–5 năm", "trên 5 năm"])
-def seg(d): return pd.Series({"n": len(d), "tỷ lệ có ý định": d["thật"].mean(), "tỷ lệ bị báo động": d["đoán"].mean(), "bỏ sót": (d.loc[d["thật"] == 1, "đoán"] == 0).mean(),
-                              "báo nhầm": d.loc[d["thật"] == 0, "đoán"].mean(), "AUC": roc_auc_score(d["thật"], d["p"])})
-pd.concat({k: e.groupby(k, observed=True)[["thật", "đoán", "p"]].apply(seg) for k in ["sex", "nhóm tuổi", "hài lòng", "thâm niên", "year"]}).round(2)
+e["Nhóm tuổi"] = pd.cut(e["age"], [17, 29, 44, 59, 90], labels=["18–29", "30–44", "45–59", "Từ 60"])
+e["Hài lòng"] = e["satjob1"].map({1: "1. Không hài lòng", 2: "1. Không hài lòng", 3: "2. Khá hài lòng", 4: "3. Rất hài lòng"})
+e["Thâm niên"] = pd.cut(e["yearsjob"], [0, .9, 5, 80], labels=["Dưới 1 năm", "1–5 năm", "Trên 5 năm"])
+def seg(d): return pd.Series({"n": len(d), "Tỷ lệ có ý định": d["Thật"].mean(), "Xác suất trung bình": d["p"].mean(), "Tỷ lệ bị báo động": d["Đoán"].mean(), "Bỏ sót": (d.loc[d["Thật"] == 1, "Đoán"] == 0).mean(),
+                              "Báo nhầm": d.loc[d["Thật"] == 0, "Đoán"].mean(), "AUC": roc_auc_score(d["Thật"], d["p"])})
+pd.concat({k: e.groupby(k, observed=True)[["Thật", "Đoán", "p"]].apply(seg) for k in ["sex", "Nhóm tuổi", "Hài lòng", "Thâm niên", "year"]}).round(2)
 ```
 
-> **Cần để ý:** Nhóm 18–29 bị báo nhầm 69%; nhóm rất hài lòng bị bỏ sót 48%; nhóm từ 60 tuổi bị bỏ sót 59% (chỉ có 32 người có ý định). Nam và nữ gần như nhau: cùng bỏ sót 18%, AUC 0,80 và 0,79.
+> **Cần để ý:** Nhóm 18–29 bị báo nhầm 69%; nhóm rất hài lòng bị bỏ sót 48%; nhóm từ 60 tuổi bị bỏ sót 59% (chỉ có 32 người có ý định). Nam và nữ gần như nhau: cùng bỏ sót 18%, AUC 0,80 và 0,79. Xác suất trung bình của từng nhóm tuổi sát tỷ lệ thật, nên lệch chủ yếu do dùng chung một ngưỡng.
 
 ### Bước 35. Kiểm tra rò rỉ dữ liệu và độ bền theo thời gian (năm 2022)
 
@@ -717,16 +740,16 @@ Tác tử chạy trước đó, trên tệp cũ 2002–2014. Vì vậy ô này l
 ```python
 # Lưu ý: tác tử 5A (docs/agent_5a/) chạy trước đó trên tệp cũ data/stata_qwl.zip (4 năm 2002–2014, 5.079 người).
 # Để kiểm chứng trung thực, ô này tính lại 9 con số trên đúng 4 đợt 2002–2014 lấy từ tệp mới; tệp cũ (nếu còn cạnh notebook) chỉ dùng để kiểm tra cột trynwjbr.
-AI_CLAIMS = {"số người làm thuê có câu trả lời hợp lệ": 5079, "tỷ lệ có ý định": .4095, "tỷ lệ ở nhóm rất hài lòng": .2227, "tỷ lệ ở nhóm rất không hài lòng": .8883,
-             "trung vị tuổi": 41, "tỷ lệ ở người làm dưới 1 năm": .5737, "số người test (tệp cũ 2002–2014)": 1016, "AUC test, chỉ 1 câu hài lòng (2002–2014)": .713, "tỷ lệ thiếu ở cột thu nhập (2002–2014)": .138}
+AI_CLAIMS = {"Số người làm thuê có câu trả lời hợp lệ": 5079, "Tỷ lệ có ý định": .4095, "Tỷ lệ ở nhóm rất hài lòng": .2227, "Tỷ lệ ở nhóm rất không hài lòng": .8883,
+             "Trung vị tuổi": 41, "Tỷ lệ ở người làm dưới 1 năm": .5737, "Số người test (tệp cũ 2002–2014)": 1016, "AUC test, chỉ 1 câu hài lòng (2002–2014)": .713, "Tỷ lệ thiếu ở cột thu nhập (2002–2014)": .138}
 raw_old = raw[raw["year"] <= 2014].copy()
 y_old = raw_old["trynewjb"].isin([1, 2]).astype(int)
 X_old = X.loc[raw_old.index]
 i_tr_old, i_te_old = train_test_split(raw_old.index, test_size=.2, random_state=RANDOM_STATE, stratify=raw_old["year"].astype(int).astype(str) + "_" + y_old.astype(str))
 p_one_old = clone(one_pipe).fit(X_old.loc[i_tr_old, one_f], y_old.loc[i_tr_old]).predict_proba(X_old.loc[i_te_old, one_f])[:, 1]
-MINE = {"số người làm thuê có câu trả lời hợp lệ": len(raw_old), "tỷ lệ có ý định": y_old.mean(), "tỷ lệ ở nhóm rất hài lòng": y_old[X_old["satjob1"] == 4].mean(),
-        "tỷ lệ ở nhóm rất không hài lòng": y_old[X_old["satjob1"] == 1].mean(), "trung vị tuổi": X_old["age"].median(), "tỷ lệ ở người làm dưới 1 năm": y_old[X_old["yearsjob"] < 1].mean(),
-        "số người test (tệp cũ 2002–2014)": len(i_te_old), "AUC test, chỉ 1 câu hài lòng (2002–2014)": roc_auc_score(y_old.loc[i_te_old], p_one_old), "tỷ lệ thiếu ở cột thu nhập (2002–2014)": X_old["realrinc"].isna().mean()}
+MINE = {"Số người làm thuê có câu trả lời hợp lệ": len(raw_old), "Tỷ lệ có ý định": y_old.mean(), "Tỷ lệ ở nhóm rất hài lòng": y_old[X_old["satjob1"] == 4].mean(),
+        "Tỷ lệ ở nhóm rất không hài lòng": y_old[X_old["satjob1"] == 1].mean(), "Trung vị tuổi": X_old["age"].median(), "Tỷ lệ ở người làm dưới 1 năm": y_old[X_old["yearsjob"] < 1].mean(),
+        "Số người test (tệp cũ 2002–2014)": len(i_te_old), "AUC test, chỉ 1 câu hài lòng (2002–2014)": roc_auc_score(y_old.loc[i_te_old], p_one_old), "Tỷ lệ thiếu ở cột thu nhập (2002–2014)": X_old["realrinc"].isna().mean()}
 assert AI_CLAIMS.keys() == MINE.keys()
 if os.path.exists("data/stata_qwl.zip"):
     with zipfile.ZipFile("data/stata_qwl.zip") as zq:
@@ -734,7 +757,7 @@ if os.path.exists("data/stata_qwl.zip"):
     gq.columns = gq.columns.str.lower()
     rq = gq[gq["year"].isin([2002, 2006, 2010, 2014]) & gq["trynewjb"].isin([1, 2, 3]) & (gq["wrkslf"] == 2)]
     print("Tệp cũ stata_qwl.zip — TRYNWJBR có đúng là bản đảo của TRYNEWJB không:", bool((rq["trynwjbr"] == 4 - rq["trynewjb"]).all()))
-pd.DataFrame([{"đại lượng (2002–2014)": k, "AI báo cáo": AI_CLAIMS[k], "tự tính": round(float(v), 4), "kết luận": "khớp" if abs(AI_CLAIMS[k] - v) <= .00051 else "LỆCH"} for k, v in MINE.items()])
+pd.DataFrame([{"Đại lượng (2002–2014)": k, "AI báo cáo": AI_CLAIMS[k], "Tự tính": round(float(v), 4), "Kết luận": "Khớp" if abs(AI_CLAIMS[k] - v) <= .00051 else "LỆCH"} for k, v in MINE.items()])
 ```
 
 > **Cần để ý:** Mong đợi: `TRYNWJBR` đúng là bản đảo (`True`), khớp **9/9** con số. Thiếu tệp cũ thì chỉ mất dòng kiểm tra `TRYNWJBR`, bảng 9 con số vẫn chạy.
@@ -766,7 +789,7 @@ sets = {"Boosting của tác tử, 48 cột của bài này": list(X), "Boosting
         "Như dòng trên, thêm riêng chủng tộc": [c for c in Z if c not in SENSITIVE or c == "race"], "Boosting của tác tử, thêm cả cột nhạy cảm": list(Z)}
 rows = {k: [roc_auc_score(y_train.iloc[b], agent_model(c).fit(Z.loc[idx_train, c].iloc[a], y_train.iloc[a]).predict_proba(Z.loc[idx_train, c].iloc[b])[:, 1]) for a, b in cv.split(X_train, y_train)] for k, c in sets.items()}
 rows = {"Mô hình đã chọn của bài này (logistic, 48 cột)": cv_res[FINAL]["AUC"].tolist(), **rows}
-display(pd.DataFrame({"số cột": [48, *map(len, sets.values())], "AUC kiểm tra chéo": [np.mean(v) for v in rows.values()], "độ lệch chuẩn": [np.std(v, ddof=1) for v in rows.values()]}, index=rows).round(4))
+display(pd.DataFrame({"Số cột": [48, *map(len, sets.values())], "AUC kiểm tra chéo": [np.mean(v) for v in rows.values()], "Độ lệch chuẩn": [np.std(v, ddof=1) for v in rows.values()]}, index=rows).round(4))
 ```
 
 > **Cần để ý:** Mong đợi: 48 cột `0,8096`; 77 cột `0,8111`; thêm riêng chủng tộc lên `0,8149`; thêm đủ 7 cột nhạy cảm lên **`0,8158`** (Logistic của bài: `0,8105`). Phần hơn chủ yếu đến từ cột nhạy cảm, nhất là chủng tộc.
